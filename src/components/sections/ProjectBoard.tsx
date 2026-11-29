@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BOARD, type WorkItem } from "../../lib/content";
+import { CASE, CASES } from "../../lib/cases";
 import { useReducedMotion } from "../../motion/config";
 import { registry } from "../../rr/registry.ts";
 import "../../styles/board.css";
@@ -96,9 +97,16 @@ export default function ProjectBoard({ w, opener, onClose }: { w: WorkItem; open
   const status = [w.year, w.status].filter(Boolean).join(" / ");
   const links = [...(w.repo ? [{ label: BOARD.repo, href: w.repo }] : []), ...w.links];
   const people = ([[BOARD.role, w.role], [BOARD.credit, w.credit]] as const).filter(([, v]) => v);
+  const c = w.featured && CASES[w.id];
   const sections = [
     { id: "overview", h: BOARD.overview, body: w.overview ? <p className="bd__p">{w.overview}</p> : <Todo /> },
     { id: "build", h: BOARD.build, body: w.build ? <p className="bd__p">{w.build}</p> : <Todo /> },
+    // A featured board reads as a case study: the problem, the build, then the decisions and what came of them. A board
+    // without its case text (lib/cases.ts) shows neither section, never a placeholder.
+    ...(c ? [
+      { id: "decisions", h: CASE.decisions, body: <ul className="bd__list">{c.decisions.map((d) => <li key={d}>{d}</li>)}</ul> },
+      { id: "result", h: CASE.result, body: <p className="bd__p">{c.result}</p> },
+    ] : []),
     {
       id: "highlights", h: BOARD.highlights,
       body: w.highlights.length ? <ul className="bd__list">{w.highlights.map((h) => <li key={h}>{h}</li>)}</ul> : <Todo />,

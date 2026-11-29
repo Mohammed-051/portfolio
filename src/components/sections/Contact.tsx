@@ -80,7 +80,7 @@ export function Contact() {
       <div className="ct__frame">
         <div className="ct__ask">
           <p className="ct__h display text-display-m" aria-hidden="true">Contact</p>
-          <p className="ct__line">{UI.contact.line}</p>
+          <p className="ct__line">{UI.contact.avail} {UI.contact.line}</p>
           <ul className="ct__grid">
             <li>
               <a className="ct__cell" href={MAILTO} data-sfx="copy" data-copied={copied || undefined} onClick={(e) => void copy(e.currentTarget, "ask")}>
@@ -108,7 +108,7 @@ export function Contact() {
               </a>
             ))}
           </div>
-          <p className="ct__avail meta">{copied ? UI.contact.copied : ""}</p>
+          <p className="ct__avail meta" data-copied={copied || undefined}>{copied ? UI.contact.copied : UI.contact.avail}</p>
           <p className="ct__mailw">{failed === "world" ? failLink : UI.contact.line}</p>
         </div>
         {/* The footer sheet: display: contents without the world; with it, the sheet that slides over the table. It is

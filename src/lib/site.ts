@@ -30,18 +30,19 @@ export const SECTIONS = [
 ] as const;
 
 /** Work row ids in order, for the router (rr/scroll.ts) without pulling content.ts into the main chunk. content.ts WORK follows this order. */
-export const WORK_IDS = ["glitched-server", "climate-controller", "smart-life", "ik-arm", "krishinexus", "campus-network", "banking-database", "mind-atlas", "aegis", "ai-vault", "arvr-lab-website", "hotel-management", "voting-machine", "dns-client-monitor", "shadow-astra-atlas", "medyx"] as const;
+export const WORK_IDS = ["glitched-server", "smart-life", "krishinexus", "climate-controller", "ik-arm", "campus-network", "banking-database", "mind-atlas", "aegis", "ai-vault", "arvr-lab-website", "hotel-management", "voting-machine", "dns-client-monitor", "shadow-astra-atlas", "medyx"] as const;
 
 export const UI = {
   mode: { render: "Render", raster: "Raster", name: "Raster view" },
   rail: { name: "Sections", top: "Index" },
   // drag and view: visual only (the cursor node is aria-hidden).
   cursor: { top: "TOP", menu: "MENU", mode: "SWITCH", go: "GO", show: "SHOW", drag: "Drag", view: "View" },
-  contact: { copy: "Copy", copied: "Copied", line: "Email, GitHub, LinkedIn or ArtStation." },
+  contact: { copy: "Copy", copied: "Copied", line: "Email, GitHub, LinkedIn or ArtStation.", avail: "Open to freelance work and collaborations." },
   // world/faces.ts draws this chip on a dummy entry, and Lab.tsx shows it on the row.
   dummy: "Placeholder",
   work: {
     index: "Project index",
+    archive: "Archive",
     // world/faces.ts prints this, upper-cased, on each generated plate.
     plateLabel: "Title plate",
     prev: "Previous project",

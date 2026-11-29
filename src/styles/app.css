@@ -362,5 +362,5 @@ html.enhanced:not(.booted):not(.rr-boot-timeout) .fallback { display: none; }
 #contact .ct__fail { margin: 0; }
 #contact .ct__fail a { color: var(--ink); text-decoration: underline 1px var(--signal); text-underline-offset: 0.2em; }
 @media (min-width: 900px) { #contact .ct__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-#contact .ct__avail { color: var(--signal); }
+#contact .ct__avail[data-copied] { color: var(--signal); } /* red only while it says Copied; at rest the muted line (footer.css) */
 #contact .ct__mailw { font-size: clamp(0.9375rem, 1.5vw, 1.25rem); line-height: 1.35; user-select: text; }

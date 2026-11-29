@@ -24,6 +24,19 @@
   .wk__detail :is(.wk__media, .wk__facts, .wk__repo) { order: 1; } /* opened, the plate comes after the toggle */
   .wk__detail:not([data-open]) :is(.wk__media, .wk__facts, .wk__repo) { display: none; }
 }
+/* The archive: the projects after the four case studies, under one label (Work.tsx), as shorter rows. In the stack layout
+   each folds to its row and line at every width, as every project does on phones above, so the list stays short. */
+.wk__group { padding: 40px 0 12px; border-top: 1px solid var(--rule); color: var(--mute); }
+.wk__item:not([data-archive]) .wk__title { font-size: var(--text-lead); line-height: var(--text-lead--line-height); }
+.wk__item[data-archive] .wk__row { padding: 2px 0; } /* the 44 px tap height is the row */
+.wk__item[data-archive] .wk__title { font-size: var(--text-body); }
+.wk__item[data-archive] .wk__kind { display: none; } /* a title-only index; the kind is in the facts and on the board */
+.wk__item[data-archive] .wk__tog { display: inline-block; align-self: flex-start; min-height: 44px; margin-block: -8px; padding: 0; line-height: 44px; cursor: pointer; text-decoration-color: currentColor; }
+.wk__item[data-archive] .wk__tog::after { content: "\a0+" / ""; }
+.wk__item[data-archive] .wk__tog[aria-expanded="true"]::after { content: "\a0\2212" / ""; }
+.wk__item[data-archive] .wk__detail:not([data-open]) { padding-bottom: 20px; }
+.wk__item[data-archive] .wk__detail :is(.wk__media, .wk__facts, .wk__repo) { order: 1; }
+.wk__item[data-archive] .wk__detail:not([data-open]) :is(.wk__media, .wk__facts, .wk__repo) { display: none; }
 .wk__media { position: relative; margin: 0; aspect-ratio: var(--tile-ratio); max-width: 560px; background: var(--panel); }
 .wk__media canvas { display: block; width: 100%; height: 100%; }
 .wk__media:not(:has(canvas)) { border: 1px solid var(--rule); background: none; }

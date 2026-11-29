@@ -13,6 +13,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - Structured data (JSON-LD) on the home page: a Person (name, location, university, skills, GitHub, LinkedIn and ArtStation) and the WebSite. It is built from `src/lib/site.ts` at build time. The CSP hash guard and the bundle check skip it, since browsers never run it; the bundle check makes sure it parses and stays under 2 KB.
 - A 404 page in the site's style, with links home and to the privacy and terms pages, in place of Vercel's plain "NOT_FOUND" text.
 - The release check now also lists every project missing a board image (`hero.webp`, `01.webp` to `03.webp`).
+- Work leads with four case studies: Glitched Server, SMART-LIFE INCLUSION, KrishiNexus OS and Climate Controller, with larger titles. The other twelve projects follow under an "Archive" label as a short, title-only list; each opens its line, details and images with its "+" toggle. Project numbers follow the new order (W.01 to W.16).
+- A featured project's board adds "Key decisions" (each choice with its reason) and "Result" after "Challenge & Build", for Glitched Server, SMART-LIFE INCLUSION and KrishiNexus OS. The text lives in `src/lib/cases.ts` and loads with the board, so the first load does not grow. A board without this text shows neither section, never a placeholder.
+- Contact says "Open to freelance work and collaborations." above the contact line, on every layout and on the no-JS page. It turns red only while it says "Copied".
 
 ### Fixed
 
@@ -36,6 +39,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 ### Changed
 
 - On wide desktop screens the content card grows with the screen, up to 720 px. Before, it stopped at 580 px, so on a 1920 px screen it took about 30% of the width; it now keeps the same balance with the 3D desk as at 1440 px.
+- The Lab shows only its real entries, the Bench and NASA Space Apps. The six placeholder entries are gone from the 3D tray and the no-JS page, and the tray sizes itself to the cards it has, with no empty slots.
 - Calmer scrolling, with the 3D Work desk as the one signature moment: only the Work heading rises as you scroll; the About, Lab and Bench headings stand still. Unused code for the old "reading light" word dimming, section parallax and the Bench frame wipe is removed.
 - The 3D models and the project and portrait images are cached for an hour, then refreshed in the background, so repeat visits no longer re-check every file with the server.
 - Project board images are WebP instead of PNG: 7.3 MB down to 2.6 MB across the 44 images. Each image uses lossless WebP where that is smaller (mostly flat interface screens), and lossy quality 85 otherwise.

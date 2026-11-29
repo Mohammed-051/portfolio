@@ -211,6 +211,7 @@ export function Work() {
     return () => window.removeEventListener("rr:project", on);
   }, []);
 
+  // Stack: phones fold every project; an archive project folds at every width (work.css), so the list stays short.
   const detail = (w: WorkItem, i: number) => <Detail key={w.id} w={w} id={`plate-${w.id}`} hidden={pin && i !== front} fold={!pin} />;
 
   return (
@@ -249,7 +250,10 @@ export function Work() {
                 </>
               );
               return (
-                <m.li key={w.id} variants={fade} custom={i} className="wk__item" data-active={on ? "" : undefined}>
+                <Fragment key={w.id}>
+                {/* The case studies lead; the rest follow under one label, as shorter rows (work.css). */}
+                {!w.featured && WORK[i - 1]?.featured && <li className="wk__group meta" role="presentation">{UI.work.archive}</li>}
+                <m.li variants={fade} custom={i} className="wk__item" data-active={on ? "" : undefined} data-archive={w.featured ? undefined : ""}>
                   <article id={id} aria-labelledby={`${id}-title`}>
                     <h3 id={`${id}-title`} className="wk__row heading">
                       {pin ? (
@@ -276,6 +280,7 @@ export function Work() {
                     {!pin && detail(w, i)}
                   </article>
                 </m.li>
+                </Fragment>
               );
             })}
           </m.ol>

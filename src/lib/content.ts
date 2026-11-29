@@ -56,6 +56,7 @@ const shots = (slug: string) => ({
 });
 export type WorkItem = {
   n: string; id: WorkId; title: string; pre?: string; line: string; kind: string;
+  featured?: true; // one of the four case studies that lead Work; the rest form the archive below them
   role?: string; year?: string; status?: string; stack: string[]; credit?: string;
   repo?: string;  // a checked public URL only
   links: WorkLink[]; // other checked public URLs (a live site, a write-up); empty until one exists
@@ -70,7 +71,7 @@ export type WorkItem = {
  * and the board prints BOARD.none. Never add: a patent, a phone, a street address, grades, private repos. */
 export const WORK: WorkItem[] = [
   {
-    n: "W.01", id: "glitched-server", title: "Glitched Server", kind: "Graphics application", year: "2026", status: "Completed",
+    n: "W.01", id: "glitched-server", featured: true, title: "Glitched Server", kind: "Graphics application", year: "2026", status: "Completed",
     role: "Lead developer", credit: "With Tahmidul Islam Mugdha and Rahul Roy Rik",
     line: "A 3D C++ FreeGLUT computer graphics application with custom Bresenham line, DDA and Midpoint circle rasterization algorithms.",
     overview: "A FreeGLUT C++ game artifact built as a systems-focused graphics project. It fuses low-level raster algorithms, real-time OpenGL rendering and custom AI navigation in one executable loop.",
@@ -83,16 +84,7 @@ export const WORK: WorkItem[] = [
     stack: ["C++", "FreeGLUT", "OpenGL", "Bresenham", "DDA", "Midpoint circle"], repo: REPO.glitched, plate: "glitched-server", links: [], images: shots("glitched-server"),
   },
   {
-    n: "W.02", id: "climate-controller", pre: "Automated Inventory", title: "Climate Controller", kind: "Embedded hardware",
-    status: "Advanced prototype", credit: "Solo project",
-    line: "A 2-layer PCB and firmware for an ESP32-based controller using a DHT22 sensor and SSD1306 OLED.",
-    overview: "A custom 2-layer PCB and bare-metal ESP32 firmware for industrial environmental automation.",
-    build: "Sensing uses a DHT22 sensor, with readout on an SSD1306 OLED display.",
-    highlights: ["Custom 2-layer PCB", "Bare-metal ESP32 firmware", "DHT22 sensing with an SSD1306 OLED display"],
-    stack: ["ESP32", "2-layer PCB", "Firmware", "DHT22", "SSD1306 OLED"], plate: "climate-controller", links: [], images: shots("climate-controller"),
-  },
-  {
-    n: "W.03", id: "smart-life", title: "SMART-LIFE INCLUSION", kind: "Final-year academic project", year: "2026",
+    n: "W.02", id: "smart-life", featured: true, title: "SMART-LIFE INCLUSION", kind: "Final-year academic project", year: "2026",
     role: "Lead developer (Unity, AR, Firebase, voice)", status: "In development", credit: "With Tahmidul Islam Mugdha (UI/UX, 3D, web)",
     line: "A marker-based AR Unity tablet application and a web supervisor dashboard.",
     overview: "An AI-AR ecosystem for special education, vocational training and assisted daily living (ADL). It is the final-year design project.",
@@ -106,20 +98,13 @@ export const WORK: WorkItem[] = [
     ],
     stack: ["Unity", "Vuforia", "Android tablet", "React", "Firebase"], repo: REPO.smartLife, plate: "smart-life", links: [], images: shots("smart-life"),
   },
-  {
-    n: "W.04", id: "ik-arm", title: "2D Inverse Kinematics Sorting Robotic Arm", kind: "Robotics prototype", status: "Prototype",
-    line: "A Tinkercad prototype with Arduino control and finite state machine logic.",
-    overview: "A Tinkercad prototype with Arduino control and finite state machine logic, using 2D inverse kinematics for sorting.",
-    highlights: [],
-    stack: ["Tinkercad", "Arduino", "Finite state machine", "Inverse kinematics"], links: [], images: shots("ik-arm"),
-  },
   /* KrishiNexus (formerly AgriSphere AI Suite; "AgriSphere AI" is the congress track). Sources: tanvir.health, the
    * public repo (his commit fa08f69, the Krishi Wallet redesign of mobile/) and the owner (finalist, role).
    * The agents, RAG and MCP tools are the team's work: describe them as the product, never as his.
    * The site's pitch figures stay off, and its Sentinel-1 radar is simulated, so no "live flood alerts" claim.
    * Update status after the final showcase on 26 Dec 2026. */
   {
-    n: "W.05", id: "krishinexus", title: "KrishiNexus OS", kind: "AI platform, web and Android", year: "2026",
+    n: "W.03", id: "krishinexus", featured: true, title: "KrishiNexus OS", kind: "AI platform, web and Android", year: "2026",
     status: "Hackathon finalist", role: "Full-stack developer", credit: "Team Heat Wave, led by Tanvir Hossin",
     line: "A multi-agent AI platform that helps Bangladeshi farmers sell at a fair price, find cold storage and plan the harvest around flash floods.",
     overview: "A farmer asks a question by voice in their own dialect, and four AI agents answer it: they grade the crop, route it to buyers on a shared truck past the middlemen, find open cold-storage space and weigh the flash-flood risk before harvest. Team Heat Wave built it for the International AI Builders Congress 2026 by CloudCamp Bangladesh, in the AgriSphere AI, FarmMarket track, and the team is through to the final round. The final showcase is on 26 December 2026 at Daffodil International University.",
@@ -134,6 +119,22 @@ export const WORK: WorkItem[] = [
     ],
     stack: ["React", "TypeScript", "Flutter", "FastAPI", "LangGraph", "MCP"], repo: REPO.krishinexus,
     links: [{ label: "Live site", href: "https://tanvir.health/" }], images: shots("krishinexus"),
+  },
+  {
+    n: "W.04", id: "climate-controller", featured: true, pre: "Automated Inventory", title: "Climate Controller", kind: "Embedded hardware",
+    status: "Advanced prototype", credit: "Solo project",
+    line: "A 2-layer PCB and firmware for an ESP32-based controller using a DHT22 sensor and SSD1306 OLED.",
+    overview: "A custom 2-layer PCB and bare-metal ESP32 firmware for industrial environmental automation.",
+    build: "Sensing uses a DHT22 sensor, with readout on an SSD1306 OLED display.",
+    highlights: ["Custom 2-layer PCB", "Bare-metal ESP32 firmware", "DHT22 sensing with an SSD1306 OLED display"],
+    stack: ["ESP32", "2-layer PCB", "Firmware", "DHT22", "SSD1306 OLED"], plate: "climate-controller", links: [], images: shots("climate-controller"),
+  },
+  {
+    n: "W.05", id: "ik-arm", title: "2D Inverse Kinematics Sorting Robotic Arm", kind: "Robotics prototype", status: "Prototype",
+    line: "A Tinkercad prototype with Arduino control and finite state machine logic.",
+    overview: "A Tinkercad prototype with Arduino control and finite state machine logic, using 2D inverse kinematics for sorting.",
+    highlights: [],
+    stack: ["Tinkercad", "Arduino", "Finite state machine", "Inverse kinematics"], links: [], images: shots("ik-arm"),
   },
   /* Campus Area Network. Source: the public repo (one commit, 4 Feb 2026), configs/ checked; draft confirmed by the owner.
    * The repo's .docx report is not a source: it names RIP, port security and a remote-access VPN the configs do not back.
@@ -342,7 +343,7 @@ export const WORK: WorkItem[] = [
   },
 ];
 
-/* Lab, ordered by n: the live bench, the log, then placeholder experiments. This one array feeds the Lab rows
+/* Lab, ordered by n: the live bench, the log, then real entries as they land (no placeholders are shown). This one array feeds the Lab rows
  * (Lab.tsx), the no-JS page and the 3D tray (world/lab.ts: one paper card per entry, the tray sizes itself to the count).
  * Fields: n = the L.xx number (keep them in order); id = unique slug; kind = the small caps label on the card ("live" for
  * the bench, "figure" for a visual piece, "log" for a note); title = the card heading (short, two lines at most);
@@ -357,18 +358,6 @@ export type LabEntry = {
 export const LAB: LabEntry[] = [
   { n: "L.01", id: "bench", kind: "live", title: UI.bench.heading, line: UI.bench.side, load: "bench" },
   { n: "L.02", id: "space-apps", kind: "log", title: `${CREDIT.role}, ${CREDIT.where}`, line: CREDIT.note, date: CREDIT.when },
-  { n: "L.03", id: "sdf-march", kind: "figure", dummy: true, title: "Raymarched SDF scene study",
-    line: "A fragment-shader sketch: signed distance fields, soft shadows and a fixed camera. Not built yet." },
-  { n: "L.04", id: "esp32-node", kind: "log", dummy: true, title: "ESP32 sensor node on the bench",
-    line: "An embedded note: a microcontroller, one sensor and a serial log. Wiring and code to come." },
-  { n: "L.05", id: "ar-overlay", kind: "figure", dummy: true, title: "Marker-based AR overlay test",
-    line: "An AR experiment: a printed marker, a tracked pose and a small 3D object on top. Not built yet." },
-  { n: "L.06", id: "plotter-flow", kind: "figure", dummy: true, title: "Pen plotter flow-field sketches",
-    line: "Generative line work prepared as vector paths for a pen plotter. No plots made yet." },
-  { n: "L.07", id: "gltf-export", kind: "log", dummy: true, title: "Blender to glTF export script",
-    line: "A tooling note: a script that checks names, bevels and texture sizes before an export. Not written yet." },
-  { n: "L.08", id: "particle-field", kind: "figure", dummy: true, title: "Instanced particle field in WebGL",
-    line: "A graphics study: many instanced points moved on the GPU, with a frame-time readout. Not built yet." },
 ];
 
 /* About: six sheets, each one image, one heading, one caption, at most two lines in the hand.

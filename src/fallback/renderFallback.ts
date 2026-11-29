@@ -38,7 +38,7 @@ function hero() {
  *  A title plate needs JS, so none is drawn here. */
 function work() {
   const F = UI.work.fields;
-  const items = WORK.map((w) => {
+  const items = WORK.map((w, i) => {
     const id = `plate-${w.id}`;
     const facts = (
       [[F.kind, w.kind], [F.role, w.role], [F.year, w.year], [F.status, w.status], [F.stack, w.stack.join(", ")], [F.credit, w.credit]] as const
@@ -48,6 +48,7 @@ function work() {
       .join("");
     const title = w.pre ? `${w.pre} ${w.title}` : w.title;
     return (
+      (!w.featured && WORK[i - 1]?.featured ? `<li class="wk__group" role="presentation">${e(UI.work.archive)}</li>` : "") +
       `<li class="wk__item"><article id="${id}" aria-labelledby="${id}-title">` +
       `<h3 id="${id}-title" class="wk__row"><span class="wk__n">${e(w.n)}</span>${SEP}<span class="wk__title">${e(title)}</span>${SEP}` +
       `<span class="wk__kind">${e(w.kind)}</span></h3><div id="${id}-detail" class="wk__detail">` +
@@ -82,7 +83,7 @@ function about() {
 /** Contact: the heading, the line, then the four channels by name. */
 function contact() {
   const links = [link(`mailto:${SITE.email}`, "Email"), ...LINKS.map((l) => link(l.href, l.label, "me noopener"))];
-  return `<h2 id="contact">Contact</h2><p>${e(UI.contact.line)}</p><ul>${li(links)}</ul>` +
+  return `<h2 id="contact">Contact</h2><p>${e(`${UI.contact.avail} ${UI.contact.line}`)}</p><ul>${li(links)}</ul>` +
     `<p>${LEGAL.map((l) => link(l.href, l.label)).join(" · ")}</p>`;
 }
 

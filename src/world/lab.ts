@@ -14,7 +14,7 @@ const LOOK = new Vector3(-5, -19, 0);
 const CW = 0.92, CH = 0.575, CT = 0.02 /* card stock */, GAP = 0.14;
 // The tray follows the entry count: 4 columns up to 8 cards, 5 beyond, as many rows as it takes (8 cards is the 4 x 2 the
 // camera framing and the GLB were made for; the framing below is derived from the tray, so it is unchanged there).
-const COLS = LAB.length > 8 ? 5 : 4, ROWS = Math.ceil(LAB.length / COLS);
+const COLS = LAB.length > 8 ? 5 : Math.min(4, LAB.length), ROWS = Math.ceil(LAB.length / COLS); // under 4 cards: one row, no empty slots
 const TW = COLS * CW + (COLS + 1) * GAP, TH = ROWS * CH + (ROWS + 1) * GAP, RIM = 0.06, DEPTH = 0.07;
 const GLB_W = 4.38, GLB_H = 1.57; // the lab-tray felt bed, 4 x 2 cards; the mesh is scaled to the tray
 const M = { lift: 0.08, tilt: 6 };
