@@ -84,6 +84,10 @@
   background: var(--paper);
   border-top: 1px solid var(--rule);
 }
+.ftr-fine p, .ftr-fine__links { display: flex; flex-wrap: wrap; column-gap: 24px; } /* phones wrap the links, together, flush left */
+.ftr-fine__a { color: inherit; text-underline-offset: 3px; }
+.ftr-fine__a:hover { color: var(--ink); }
+.ftr-fine__a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 /* ---- Contact: Ask, Dock, Answer ----
    One frame holds the stage and the contact layer. Phones and short screens stack them (no pin). From 900 px (and 620 px of

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import { m } from "motion/react";
-import { SECTIONS, SITE, UI } from "../../lib/site";
+import { LEGAL, SECTIONS, SITE, UI } from "../../lib/site";
 import { duration, ease, useReducedMotion } from "../../motion/config";
 import { registry } from "../../rr/registry.ts";
 import { store, useRRStore } from "../../rr/store.ts";
@@ -191,6 +191,13 @@ function Footer() {
       <div className="ftr-fine meta text-bone-500">
         <p>
           {SITE.name}, {YEAR}
+          <span className="ftr-fine__links">
+            {LEGAL.map((l) => (
+              <a key={l.href} className="ftr-fine__a" href={l.href}>
+                {l.label}
+              </a>
+            ))}
+          </span>
         </p>
       </div>
     </footer>

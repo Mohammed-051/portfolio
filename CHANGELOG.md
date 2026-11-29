@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Added
+
+- Privacy and cookies page (`/privacy/`) and Terms of use page (`/terms/`), linked from the footer and the no-JS page. They are static HTML with their own stylesheet, so the Content-Security-Policy is unchanged. The site sets no cookies, so there is no consent banner; the privacy page lists the four browser storage entries, Vercel Speed Insights and Vercel hosting.
+
 ### Changed
 
 - The bundle check now gives `index.html` its own 8 KB gzip ceiling. Its no-JavaScript copy of the project list grows with every project. The CSS and JavaScript on the fast path keep their 1.0.0 allowance of 108148 B.

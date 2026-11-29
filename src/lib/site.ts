@@ -16,6 +16,12 @@ export const LINKS = [
   { label: "ArtStation", href: "https://mahmud_parvez.artstation.com" },
 ];
 
+/** Static pages in public/, linked from the footer and the no-JS page. */
+export const LEGAL = [
+  { label: "Privacy", href: "/privacy/" },
+  { label: "Terms", href: "/terms/" },
+];
+
 export const SECTIONS = [
   { id: "work", n: "01", title: "Work" },
   { id: "about", n: "02", title: "About" },

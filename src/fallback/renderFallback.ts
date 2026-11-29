@@ -2,7 +2,7 @@
  * Pure string functions: no React, no DOM, no clock, no randomness, so two builds give identical bytes.
  * Relative imports with extensions only: vite.config.ts imports this file before any alias exists. */
 import { HEAD, LAB, PRACTICE, SHEETS, TOOLS, WORK } from "../lib/content.ts";
-import { LINKS, SITE, UI } from "../lib/site.ts";
+import { LEGAL, LINKS, SITE, UI } from "../lib/site.ts";
 import { A, B, C, CIRCLE, H, LINE, R, W } from "./rasterFigure.ts";
 
 const ESC: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -82,7 +82,8 @@ function about() {
 /** Contact: the heading, the line, then the four channels by name. */
 function contact() {
   const links = [link(`mailto:${SITE.email}`, "Email"), ...LINKS.map((l) => link(l.href, l.label, "me noopener"))];
-  return `<h2 id="contact">Contact</h2><p>${e(UI.contact.line)}</p><ul>${li(links)}</ul>`;
+  return `<h2 id="contact">Contact</h2><p>${e(UI.contact.line)}</p><ul>${li(links)}</ul>` +
+    `<p>${LEGAL.map((l) => link(l.href, l.label)).join(" · ")}</p>`;
 }
 
 /** Inner markup of #root before React mounts: every section that has a no-JS version, in page order. */
