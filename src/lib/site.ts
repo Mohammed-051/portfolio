@@ -69,5 +69,5 @@ export const UI = {
     },
     caption: "Algorithm diagram, illustrative. Not a capture of the application.",
   },
-  hero: { local: "Local", hint: { start: "Scroll", fine: "Move the cursor to rasterize", touch: "Tap the name to rasterize" } },
+  hero: { local: "Local", cta: "Work with me", hint: { start: "Scroll", fine: "Move the cursor to rasterize", touch: "Tap the name to rasterize" } },
 } as const;

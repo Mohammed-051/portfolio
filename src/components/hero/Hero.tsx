@@ -7,7 +7,7 @@ import { store } from "../../rr/store.ts";
 import { DhakaClock } from "./DhakaClock";
 
 const WORDS = SITE.name.split(" "); // matches the h1 aria-label
-const FACTS = [SITE.study, SITE.lab, SITE.support];
+const FACTS = ["Creator & Developer", SITE.study, SITE.lab]; // the lead line above them is SITE.support
 /** Signature, an SVG under public/. rr/signature.ts inlines it and the entrance draws it (pen stroke in Render,
  *  stepped plotter in Raster). STATIC is the resting image: no JS, reduced motion, or inlining failed. */
 const SIGNATURE_SRC: string | null = "/portrait/signature.svg";
@@ -108,7 +108,7 @@ export function Hero() {
         <div className="hero__role" data-rr-parallax="-0.09">
           <div className="hero__lead">
             <p className="rise">
-              <span className="block" data-rr-rise>Creator &amp; Developer.</span>
+              <span className="block" data-rr-rise>{SITE.support}</span>
             </p>
             <ul className="hero__facts">
               {FACTS.map((f) => (
@@ -118,6 +118,9 @@ export function Hero() {
               ))}
             </ul>
           </div>
+          <p className="hero__cta rise">
+            <a className="link tap" href="#contact" data-rr-rise>{UI.hero.cta}</a>
+          </p>
         </div>
         {SIGNATURE_SRC && <Signature src={SIGNATURE_SRC} />}
       </div>

@@ -47,6 +47,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Changed
 
+- The hero leads with what I build: "I build graphics software, embedded hardware and AR applications.", at three quarters of the old heading size so the sentence fits in three lines on desktop and stays clear of the portrait's face in Raster. "Creator & Developer" moves into the facts below it. A "Work with me" link under the facts scrolls to Contact. To stay inside the first-load budget, an unused style for disabled links is gone (nothing on the site is ever disabled).
 - On wide desktop screens the content card grows with the screen, up to 720 px. Before, it stopped at 580 px, so on a 1920 px screen it took about 30% of the width; it now keeps the same balance with the 3D desk as at 1440 px.
 - The Lab shows only its real entries, the Bench and NASA Space Apps. The six placeholder entries are gone from the 3D tray and the no-JS page, and the tray sizes itself to the cards it has, with no empty slots.
 - Calmer scrolling, with the 3D Work desk as the one signature moment: only the Work heading rises as you scroll; the About, Lab and Bench headings stand still. Unused code for the old "reading light" word dimming, section parallax and the Bench frame wipe is removed.

@@ -69,7 +69,6 @@
   @media (hover: hover) { .link:hover { color: var(--color-bone-100); text-decoration-color: var(--color-ember); } } /* touch: no sticky hover */
   .link:active { color: var(--color-ember); }
   .link[aria-current="true"] { color: var(--color-bone-100); }
-  .link:disabled, .link[aria-disabled="true"] { color: var(--color-bone-500); pointer-events: none; }
 
   /* Touch targets: at least 44px on phones and tablets without changing the type. */
   @media (max-width: 1023px) {
@@ -213,9 +212,11 @@
   /* Role: a left column standing on the name's ascenders, flush with its first letter (desktop); in flow under it on
      phones. The offset is measured from the ink, not the line box, so it scales with the name. */
   .hero__role { position: absolute; left: 0; bottom: calc(100% + var(--name) * var(--name-ov) + clamp(18px, 2.6svh, 36px)); width: min(26rem, 30vw, 50vw - var(--pw) * 0.4 - var(--g) - 24px); } /* clear of the left shoulder (0.36 of the frame from the axis) */
-  .hero__lead > p { font-size: var(--fs-3); line-height: 1.2; font-weight: 500; letter-spacing: -0.01em; text-wrap: balance; }
+  .hero__lead > p { font-size: max(1.375rem, var(--fs-3) * .75); /* a full sentence: three quarters of the heading step, never under phone size */ line-height: 1.2; font-weight: 500; letter-spacing: -0.01em; text-wrap: balance; }
   .hero__facts { display: grid; gap: 0; margin-top: 12px; font-size: var(--fs-1); line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
-  .hero__facts li:last-child { color: var(--ink); }
+  /* Work with me: ink with a red hairline. The clip margin keeps its focus ring visible past the rise clip. */
+  .hero__cta { overflow-clip-margin: 6px; }
+  .hero__cta a { color: var(--ink); text-decoration-color: var(--signal); }
   .hero > .hero__hint { position: absolute; left: var(--g); bottom: 40px; font-size: 0.6875rem; line-height: 1.5; color: var(--mute); }
   @media (max-width: 760px), (max-aspect-ratio: 5/6) {
     .hero__role { position: relative; bottom: auto; width: auto; margin-top: calc(22px - var(--name) * (0.9 - var(--name-ib))); } /* 22px from the ink */
