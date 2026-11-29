@@ -43,8 +43,6 @@ export const UI = {
   work: {
     index: "Project index",
     archive: "Archive",
-    // world/faces.ts prints this, upper-cased, on each generated plate.
-    plateLabel: "Title plate",
     prev: "Previous project",
     next: "Next project",
     repo: "Repository",

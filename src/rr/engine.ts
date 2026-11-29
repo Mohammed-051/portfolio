@@ -319,8 +319,10 @@ export async function create(o: { signal: AbortSignal; host: HTMLElement; lines:
     const sy = scrollY, mx = u.mx - (hostX - scrollX), my = u.my - (hostY - sy);
     const reduced = store.get().motion === "reduced", fOn = field?.ready && porOn ? 1 : 0;
     const key = [mx | 0, my | 0, u.lens.toFixed(1), mode, sy | 0, u.cell.toFixed(2), u.intro.toFixed(3), u.derez.toFixed(3), u.por.toFixed(3), u.atm.toFixed(2), cv.width, cv.height, fOn].join();
-    // The field animates, so it redraws every tick; reduced motion keeps the cached still.
-    if (key === last && !(fOn && !reduced)) return;
+    // The field animates, so it redraws every tick; reduced motion keeps the cached still. Under the intro sheet (index.html
+    // hides #root until it lifts) nobody sees those ticks: draw only on a change, which still warms the program up.
+    const html = document.documentElement.classList, covered = html.contains("rr-intro") && !html.contains("rr-intro-out");
+    if (key === last && !(fOn && !reduced && !covered)) return;
     last = key;
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.useProgram(prog);

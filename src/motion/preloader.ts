@@ -69,8 +69,12 @@ export function start(): Record<Mode | "pick", Promise<void>> {
 }
 /** After the frame that paints with the essentials in (two frames, then a task): three.js is heavy to download, parse and
  *  run, so on a phone it would hold back the hero's first paint if it started in the same frame. */
+// Whether this device skips the tail, decided once: the counter asks every frame, and each ask was two matchMedia calls
+// and an innerWidth read (a forced layout mid-load).
+let noTail: boolean | undefined;
+const skipTail = () => (noTail ??= !eligible() || deferred());
 function tail() {
-  if (tailed || !eligible() || deferred()) return; // phones: the world loads on first interaction (world/index.ts)
+  if (tailed || skipTail()) return; // phones: the world loads on first interaction (world/index.ts)
   tailed = true;
   requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
     void mod("world chunk", () => import("../world/core.ts"));
@@ -96,6 +100,6 @@ export function progress(m: Mode | "pick"): { p: number; method: "bytes" | "byte
 }
 
 /** Gate for the counter: the world chunk landed, or this device does not load it during the intro. */
-export const tailDone = () => !eligible() || deferred() || !!recs.get("world chunk")?.done;
+export const tailDone = () => skipTail() || !!recs.get("world chunk")?.done;
 
 export const onProgress = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };

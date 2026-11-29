@@ -88,7 +88,7 @@ export function drawFace(item: WorkItem, mode: Mode, w: number): HTMLCanvasEleme
   g.fillRect(0, 0, 1024, 640);
   const L = 56, R = 968, W = R - L;
   const t = item.pre ? `${item.pre} ${item.title}` : item.title;
-  const label = UI.work.plateLabel.toUpperCase();
+  const label = item.year ? `${item.n} / ${item.year}` : item.n; // the plate's number and year, not an internal name
   g.textBaseline = "alphabetic";
   if (mode === "raster") {
     // Raster draws the scene at a third of the resolution: a coarse bitmap title survives the dither, fine type does not.

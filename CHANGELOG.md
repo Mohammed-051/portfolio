@@ -28,6 +28,13 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - On phones, a long repository link (such as ShadowAstra's) could not wrap, so the page laid out wider than the screen and cut off the Menu button and the Render/Raster switch. Repository links now wrap after a slash.
 - The Contact scene's hand-drawn hint says "tap to copy" on touch screens instead of "click to copy".
 - On phones the portrait no longer covers the place and clock lines at the top of the hero.
+- The 3D Work cards print the project's number and year (such as "W.01 / 2026") in the corner where they printed the internal label "TITLE PLATE".
+
+### Performance
+
+- The loading screen paints as soon as the stylesheet arrives, about 1 s on a throttled phone instead of about 2.2 s. Its first frame (the doors, "Loading" and the 0 % counter) is what the intro script would draw anyway, so it no longer waits for the main script; only the Sound key stays hidden until the script can read the saved setting. The inline style's hash in the Content-Security-Policy (`vercel.json`) changes with it.
+- While the loading screen covers the page, the hero shader draws only when something changes, not every frame. It still draws once to warm up, but no longer spends about half a second of phone CPU on frames nobody can see.
+- The loading counter no longer checks the device type on every frame (two media queries and a forced layout each time); the answer is worked out once.
 - On phones and tablets the Render/Raster switch hides while you scroll down and comes back when you scroll up, so it no longer sits over text.
 - On screens taller than they are wide, such as upright tablets, the hero stacks as on a phone. Before, the role column shrank to about 40 to 80 px and cut off "Creator & Developer". On desktop the role column now keeps clear of the portrait's shoulder.
 - The hand-drawn hints match the device: "click" on the Work cue and "click screen" on the About table with a mouse, "tap" on touch screens. In Raster the About hint no longer runs past the edge of its sketch.
