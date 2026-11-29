@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { m } from "motion/react";
 import { HEAD, WORK, type WorkItem } from "../../lib/content";
 import { UI } from "../../lib/site";
@@ -44,7 +44,7 @@ function Detail({ w, id, hidden }: { w: WorkItem; id: string; hidden: boolean })
       {w.repo && (
         <p className="wk__repo meta">
           <a className="link tap" href={w.repo} rel="noopener">
-            {UI.work.repo}: {w.repo.replace("https://", "")}
+            {UI.work.repo}: {w.repo.replace("https://", "").split("/").map((s, i) => <Fragment key={i}>{i > 0 && <>/<wbr /></>}{s}</Fragment>)}
           </a>
         </p>
       )}

@@ -26,7 +26,7 @@
 .wk__facts dt { color: var(--mute); }
 .wk__facts dd { margin: 0; color: var(--ink-2); }
 .wk__repo { margin: 0; }
-.wk__repo a { display: inline-flex; align-items: center; min-height: 44px; }
+.wk__repo a { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; overflow-wrap: anywhere; } /* a long repo URL wraps instead of widening the page on phones */
 .wk__details { display: contents; } /* pin layout: the details after the ring; the world card lays them out (below) */
 
 /* Signal red marks: the front row number, and a short hairline under the index bar. */

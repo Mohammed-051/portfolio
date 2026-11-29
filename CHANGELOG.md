@@ -11,16 +11,20 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - `sitemap.xml` listing the home, privacy and terms pages, referenced from `robots.txt`, and a canonical link on the home page.
 - `twitter:description` and `twitter:image` tags, so shares on X no longer rely on the Open Graph fallback.
 - Structured data (JSON-LD) on the home page: a Person (name, location, university, skills, GitHub, LinkedIn and ArtStation) and the WebSite. It is built from `src/lib/site.ts` at build time. The CSP hash guard and the bundle check skip it, since browsers never run it; the bundle check makes sure it parses and stays under 2 KB.
+- A 404 page in the site's style, with links home and to the privacy and terms pages, in place of Vercel's plain "NOT_FOUND" text.
 - The release check now also lists every project missing a board image (`hero.webp`, `01.webp` to `03.webp`).
 
 ### Fixed
 
 - The build preloads the name font again: Bodoni Moda for light mode (Render) and Jersey 25 for dark mode (Raster). The preload step was still looking for Archivo, a font the site no longer uses, so it had been preloading nothing. The build now fails if a listed font is missing.
 - Glitched Server, Climate Controller and SMART-LIFE INCLUSION no longer show the internal caption "Title plate. Set from the project name, not a project image." under their plate.
+- On phones, a long repository link (such as ShadowAstra's) could not wrap, so the page laid out wider than the screen and cut off the Menu button and the Render/Raster switch. Repository links now wrap after a slash.
+- The Contact scene's hand-drawn hint says "tap to copy" on touch screens instead of "click to copy".
 - The release check catches Placeholder Lab entries again. It looked for a `data-dummy` marker that nothing on the site wrote, so it could never fire. The no-JS page now marks each placeholder entry.
 
 ### Changed
 
+- The 3D models and the project and portrait images are cached for an hour, then refreshed in the background, so repeat visits no longer re-check every file with the server.
 - Project board images are WebP instead of PNG: 7.3 MB down to 2.6 MB across the 44 images. Each image uses lossless WebP where that is smaller (mostly flat interface screens), and lossy quality 85 otherwise.
 - CI runs the release check with `--allow-dummy`: Placeholder Lab entries and missing board images show as warnings on the run. The release workflow still fails on them.
 - The bundle check now gives `index.html` its own 8 KB gzip ceiling. Its no-JavaScript copy of the project list grows with every project. The CSS and JavaScript on the fast path keep their 1.0.0 allowance of 108148 B.

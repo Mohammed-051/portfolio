@@ -204,7 +204,7 @@ const ARTS: Record<string, { w: number; h: number; draw(p: Pen): void }> = {
     p.line(114, 182, 110 + w, 178, p.red);
   } },
   copy: { w: 640, h: 200, draw(p) {
-    const w = p.word("click to copy", 16, 80, 62, -0.01);
+    const w = p.word(matchMedia("(pointer: coarse)").matches ? "tap to copy" : "click to copy", 16, 80, 62, -0.01); // touch screens tap
     p.line(20, 102, 16 + w, 98, p.red);
     p.curve([[w + 30, 56], [w + 84, 70], [w + 100, 128]]); p.arrow(w + 100, 128, w + 92, 186);
   } },
