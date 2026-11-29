@@ -42,8 +42,8 @@ export const UI = {
   dummy: "Placeholder",
   work: {
     index: "Project index",
-    // world/faces.ts prints the part before the first full stop on each plate.
-    plateNote: "Title plate. Set from the project name, not a project image.",
+    // world/faces.ts prints this, upper-cased, on each generated plate.
+    plateLabel: "Title plate",
     prev: "Previous project",
     next: "Next project",
     repo: "Repository",

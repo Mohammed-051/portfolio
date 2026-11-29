@@ -9,13 +9,18 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - Privacy and cookies page (`/privacy/`) and Terms of use page (`/terms/`), linked from the footer and the no-JS page. They are static HTML with their own stylesheet, so the Content-Security-Policy is unchanged. The site sets no cookies, so there is no consent banner; the privacy page lists the four browser storage entries, Vercel Speed Insights and Vercel hosting.
 
 - `sitemap.xml` listing the home, privacy and terms pages, referenced from `robots.txt`, and a canonical link on the home page.
+- `twitter:description` and `twitter:image` tags, so shares on X no longer rely on the Open Graph fallback.
+- The release check now also lists every project missing a board image (`hero.png`, `01.png` to `03.png`).
 
 ### Fixed
 
 - The build preloads the name font again: Bodoni Moda for light mode (Render) and Jersey 25 for dark mode (Raster). The preload step was still looking for Archivo, a font the site no longer uses, so it had been preloading nothing. The build now fails if a listed font is missing.
+- Glitched Server, Climate Controller and SMART-LIFE INCLUSION no longer show the internal caption "Title plate. Set from the project name, not a project image." under their plate.
+- The release check catches Placeholder Lab entries again. It looked for a `data-dummy` marker that nothing on the site wrote, so it could never fire. The no-JS page now marks each placeholder entry.
 
 ### Changed
 
+- CI runs the release check with `--allow-dummy`: Placeholder Lab entries and missing board images show as warnings on the run. The release workflow still fails on them.
 - The bundle check now gives `index.html` its own 8 KB gzip ceiling. Its no-JavaScript copy of the project list grows with every project. The CSS and JavaScript on the fast path keep their 1.0.0 allowance of 108148 B.
 - The CI Lighthouse performance check (minimum 0.95) now warns instead of failing. GitHub's runners have no GPU, so the 3D page renders in software there and scores about 0.58. With a GPU it scores 0.93–0.96. Accessibility, best practices and SEO still fail the job.
 - The workflows now use GitHub Actions that run on Node.js 24: `checkout` and `setup-node` v5, `upload-artifact` v6, `download-artifact` v7. The v4 actions ran on the deprecated Node.js 20.

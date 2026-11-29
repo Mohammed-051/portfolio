@@ -63,7 +63,7 @@ function work() {
 function lab() {
   const rows = LAB.filter((x) => x.load !== "bench").map(
     (x) =>
-      `<li class="lb__entry"><p class="lb__date">${e(x.n)}${x.date ? ` ${e(x.date)}` : ""}</p>` +
+      `<li class="lb__entry"${x.dummy ? " data-dummy" : ""}><p class="lb__date">${e(x.n)}${x.date ? ` ${e(x.date)}` : ""}</p>` +
       `<h4>${e(x.title)}${x.dummy ? ` (${e(UI.dummy)})` : ""}</h4>${x.line ?? x.alt ? `<p>${e((x.line ?? x.alt)!)}</p>` : ""}</li>`,
   ).join("");
   return (

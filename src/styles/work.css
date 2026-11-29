@@ -15,14 +15,12 @@
 .wk__full { margin: 0; color: var(--ink); }
 .wk__media { position: relative; margin: 0; aspect-ratio: var(--tile-ratio); max-width: 560px; background: var(--panel); }
 .wk__media canvas { display: block; width: 100%; height: 100%; }
-.wk__media figcaption { position: absolute; top: 8px; left: 8px; padding: 2px 6px; background: var(--paper); color: var(--ink-2); }
 .wk__media:not(:has(canvas)) { border: 1px solid var(--rule); background: none; }
 /* Stack: the generated plate's note sits under the plate, never over its wordmark. */
 .wk__media:has(canvas):not(.wk__stage *) { aspect-ratio: auto; background: none; }
 .wk__media:not(.wk__stage *) canvas { height: auto; aspect-ratio: var(--tile-ratio); background: var(--panel); }
 /* Red is live state only: the always-open stack plates have none, so rr/plates.ts draws its accent in grey (it reads this token). */
 .wk__media:not(.wk__stage *) canvas { --stage-signal: var(--mute); }
-.wk__media:has(canvas):not(.wk__stage *) figcaption { position: static; margin-top: 8px; padding: 0; background: none; color: var(--mute); }
 .wk__line { margin: 0; max-width: 60ch; }
 .wk__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; margin: 0; }
 .wk__facts dt { color: var(--mute); }

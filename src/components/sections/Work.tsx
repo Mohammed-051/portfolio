@@ -30,7 +30,6 @@ function Detail({ w, id, hidden }: { w: WorkItem; id: string; hidden: boolean })
       {w.plate && (
         <figure className="wk__media">
           <canvas aria-hidden="true" />
-          <figcaption className="meta">{UI.work.plateNote}</figcaption>
         </figure>
       )}
       <p className="wk__line">{w.line}</p>
