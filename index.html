@@ -9,14 +9,13 @@
     <style>div.intro{display:none}.rr-intro,.rr-intro div.intro{background:#EBE7DD}.rr-intro[data-mode=raster],.rr-intro[data-mode=raster] div.intro{background:#080807}.rr-intro div.intro{position:fixed;inset:0;z-index:100;display:flex}.rr-intro:not(.rr-intro-live) div.intro>*{visibility:hidden}html.veil::after{content:"";position:fixed;inset:0;z-index:999;background:#EBE7DD;transition:opacity .4s;animation:rr-veil 1ms 4s forwards}html.veil[data-mode=raster]::after{background:#080807}html.veil-off::after{opacity:0;pointer-events:none}html.calm.veil-off::after{transition:none}@keyframes rr-veil{to{visibility:hidden}}</style>
 
     <script id="rr-prepaint">(function(){var d=document.documentElement,c=d.classList,m,s;
-try{m=localStorage.getItem("rr-mode");s=sessionStorage.getItem("rr-entered");if(m==="light")m="render";else if(m==="dark")m="raster";}catch(e){}
-var sys=matchMedia("(prefers-color-scheme: dark)").matches?"raster":"render",k=m==="render"||m==="raster";
+try{m=localStorage.getItem("rr-mode");s=sessionStorage.getItem("rr-entered");m=m=="light"?"render":m=="dark"?"raster":m}catch{}
+var sys=matchMedia("(prefers-color-scheme: dark)").matches?"raster":"render",k=m=="render"||m=="raster";
 d.dataset.mode=k?m:sys;c.add("js");
-var plain=location.pathname.replace(/\/+$/,"")==="/index";
-var reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-if(reduce)c.add("calm");else if(!plain)c.add("enhanced");
-if(!plain&&(!s||/[?&]intro=1/.test(location.search))){c.add("rr-intro");history.scrollRestoration="manual";history.replaceState(null,"",location.pathname+location.search);scrollTo(0,0)}else if(!plain)c.add("veil");
-setTimeout(function(){c.contains("booted")||c.add("rr-boot-timeout")},2600);})();</script>
+var plain=location.pathname.replace(/\/+$/,"")=="/index";
+if(matchMedia("(prefers-reduced-motion: reduce)").matches)c.add("calm");else if(!plain)c.add("enhanced");
+if(!plain&&(!s||/[?&]intro=1/.test(location.search))){c.add("rr-intro");history.scrollRestoration="manual";history.replaceState(null,"",location.pathname+location.search);scrollTo(0,0)}else if(!plain){c.add("veil");var l=document.createElement("link"),r=d.dataset.mode=="raster";l.rel="preload";l.as="image";l.fetchPriority="high";l.href="/portrait/portrait-"+(r?"px-raster.png":"ink.webp");r||(l.crossOrigin="");document.head.append(l)}
+setTimeout(function(){c.contains("booted")||c.add("rr-boot-timeout")},2600)})();</script>
     <meta name="description" content="Raster &amp; Render: the portfolio of Mohammed Parvez, a creator and developer in Dhaka, Bangladesh. B.Sc. CSE, final semester, Daffodil International University. President, AR/VR &amp; Game Development Lab." />
     <meta property="og:site_name" content="Raster &amp; Render" />
     <meta property="og:title" content="Mohammed Parvez · Raster &amp; Render" />
@@ -32,10 +31,6 @@ setTimeout(function(){c.contains("booted")||c.add("rr-boot-timeout")},2600);})()
     <title>Mohammed Parvez · Raster &amp; Render</title>
     <link rel="canonical" href="https://mohammedparvez.work/" />
     <!--rr-ld-->
-    <!-- The hero portrait is the largest paint: fetch it with the HTML, not after the app has drawn the hero. One per scheme,
-         like the font preloads. The Render portrait is a CSS mask, which is fetched in CORS mode, hence crossorigin. -->
-    <link rel="preload" as="image" href="/portrait/portrait-ink.webp" type="image/webp" media="(prefers-color-scheme: light)" fetchpriority="high" crossorigin />
-    <link rel="preload" as="image" href="/portrait/portrait-px-raster.png" media="(prefers-color-scheme: dark)" fetchpriority="high" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />

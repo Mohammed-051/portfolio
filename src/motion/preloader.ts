@@ -9,7 +9,7 @@ import jersey from "../styles/fonts/jersey-25-latin-400-normal.woff2?url";
 import mono from "../styles/fonts/jetbrains-mono-latin-wght-normal.woff2?url";
 import news from "../styles/fonts/newsreader-latin-display-wght.woff2?url";
 import type { Mode } from "../rr/store.ts";
-import { eligible } from "../world/eligible.ts";
+import { deferred, eligible } from "../world/eligible.ts";
 
 export interface Rec { name: string; tail: boolean; loaded: number; size: number | null; done: boolean; failed: boolean }
 export const TIMEOUT = 10_000; // ms from navigation: past it the hero enters with what is loaded
@@ -52,20 +52,25 @@ async function mod(name: string, load: () => Promise<unknown>): Promise<void> {
   emit();
 }
 
+/** What the picker itself draws (intro.css): the page's name face and both panes' faces. No portraits: those are for the hero. */
+let PICK: string[] = [];
+
 let tailed = false;
-/** Starts both manifests, the page's own look first and the other right after it, so the two sets do not share a phone's
- *  bandwidth before the first paint; both are still in before the picker shows. The tail starts once the first set is in.
- *  Returns the per-mode essentials promises. */
-export function start(): Record<Mode, Promise<void>> {
+/** Starts the picker's faces, then both manifests, the page's own look first and the other right after it, so no two sets
+ *  share a phone's bandwidth. The picker shows once its faces are in; the portraits stream while the visitor chooses, and
+ *  the hero still waits for its own look's set. The tail starts once the first set is in. */
+export function start(): Record<Mode | "pick", Promise<void>> {
   const ess = (m: Mode) => Promise.all(MANIFEST[m].map((u) => get(u))).then(tail);
   const first: Mode = document.documentElement.dataset["mode"] === "raster" ? "raster" : "render";
-  const a = ess(first), b = a.then(() => ess(first === "render" ? "raster" : "render"));
-  return first === "render" ? { render: a, raster: b } : { render: b, raster: a };
+  PICK = [first === "raster" ? jersey : bodoni, news, sans, mono, doto];
+  const pick = Promise.all(PICK.map((u) => get(u))).then(() => {});
+  const a = pick.then(() => ess(first)), b = a.then(() => ess(first === "render" ? "raster" : "render"));
+  return first === "render" ? { pick, render: a, raster: b } : { pick, render: b, raster: a };
 }
 /** After the frame that paints with the essentials in (two frames, then a task): three.js is heavy to download, parse and
  *  run, so on a phone it would hold back the hero's first paint if it started in the same frame. */
 function tail() {
-  if (tailed || !eligible()) return;
+  if (tailed || !eligible() || deferred()) return; // phones: the world loads on first interaction (world/index.ts)
   tailed = true;
   requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
     void mod("world chunk", () => import("../world/core.ts"));
@@ -73,11 +78,11 @@ function tail() {
   })));
 }
 
-/** Progress 0..1 of one mode's essentials, the set the hero waits for, so 100% means it can enter; the tail streams after
- *  it and only shows in `items`. Bytes where the size is known (Content-Length, or streamed once done); an item with no
- *  size yet weighs the mean known size (count weighting when nothing is known). `method` says which held. */
-export function progress(m: Mode): { p: number; method: "bytes" | "bytes+count"; items: Rec[] } {
-  const keys = MANIFEST[m];
+/** Progress 0..1 of a set: "pick", the picker's faces (the counter's 100%), or one mode's essentials, the set the hero
+ *  waits for; the tail streams after and only shows in `items`. Bytes where the size is known (Content-Length, or streamed
+ *  once done); an item with no size yet weighs the mean known size (count weighting when nothing is known). `method` says which held. */
+export function progress(m: Mode | "pick"): { p: number; method: "bytes" | "bytes+count"; items: Rec[] } {
+  const keys = m === "pick" ? PICK : MANIFEST[m];
   const items = keys.map((k) => recs.get(k) ?? { name: k, tail: false, loaded: 0, size: null, done: false, failed: false });
   const known = items.filter((r) => r.size !== null);
   const mean = known.length ? known.reduce((s, r) => s + r.size!, 0) / known.length : 1;
@@ -90,7 +95,7 @@ export function progress(m: Mode): { p: number; method: "bytes" | "bytes+count";
   return { p: num / den, method: items.every((r) => r.size !== null || r.failed) ? "bytes" : "bytes+count", items: [...keys, "world chunk", GLB].flatMap((k) => recs.get(k) ?? []) };
 }
 
-/** Gate for the counter: the world chunk landed, or this device never loads it. */
-export const tailDone = () => !eligible() || !!recs.get("world chunk")?.done;
+/** Gate for the counter: the world chunk landed, or this device does not load it during the intro. */
+export const tailDone = () => !eligible() || deferred() || !!recs.get("world chunk")?.done;
 
 export const onProgress = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };

@@ -25,3 +25,7 @@ export function tier(): Tier {
   if ((coarse && Math.min(innerWidth, innerHeight) < 600) || innerWidth < 768) return "phone";
   return coarse ? "tablet" : "desktop";
 }
+
+/** Phones load the world on the first scroll, tap or key, not at idle after the hero: three.js and the desk model are about
+ *  600 KB, which on a phone's network and CPU would hold back the picker and the hero's first seconds. */
+export const deferred = () => tier() === "phone";

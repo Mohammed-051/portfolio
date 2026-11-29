@@ -1,5 +1,5 @@
 /** Intro: a new tab (sessionStorage "rr-entered" absent, or ?intro=1) gets a loading screen, then the view picker.
- *  Loading: real byte progress (preloader manifest, both modes) drives a hairline and a big counter; both only ever go up.
+ *  Loading: real byte progress (the picker's faces; the portraits stream after) drives a hairline and a big counter; both only ever go up.
  *  At 100 % (or the 10 s cap, or Esc) the doors part along the line, the counter lands in the name, and the picker shows.
  *  The choice is the start gesture: it stores the mode, sets html[data-rr-gesture] and fires `rr:gesture` on window
  *  (detail { mode }) for the sound module; the sound key writes store.sound (persisted as "rr-sound") and fires
@@ -47,12 +47,11 @@ export async function run(): Promise<void> {
   const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s);
   const n = q(".intro__n"), cap = q(".intro__cap");
   const seen = new Set<object>();
-  let rp = 0, xp = 0, shown = 0, rel = false, atMax: (() => void) | null = null, shownInt = 0;
+  let pp = 0, shown = 0, rel = false, atMax: (() => void) | null = null, shownInt = 0;
   const paint = () => {
-    const r = progress("render"), x = progress("raster");
-    rp = Math.max(rp, r.p);
-    xp = Math.max(xp, x.p);
-    root.dataset["p"] = `${rp.toFixed(4)} ${xp.toFixed(4)}`;
+    const k = progress("pick"), r = progress("render"), x = progress("raster");
+    pp = Math.max(pp, k.p);
+    root.dataset["p"] = pp.toFixed(4);
     for (const it of [...r.items, ...x.items]) {
       if (!it.done || seen.has(it) || !cap) continue;
       seen.add(it);
@@ -64,7 +63,7 @@ export async function run(): Promise<void> {
     if (ac.signal.aborted || root.dataset["ph"] !== "load") return;
     // Target: 80 % bytes, 20 % gates, held under an ease-out clock so it never outruns MIN. Time based, so a slow frame rate cannot stall it.
     const el = Math.min(1, (now - t0) / MIN), gates = ((hrDone ? 1 : readyFrac()) + (tailDone() ? 1 : 0)) / 2;
-    const t = rel ? 1 : Math.min(0.8 * ((rp + xp) / 2) + 0.2 * gates, 1 - (1 - el) ** 3), dt = now - prev;
+    const t = rel ? 1 : Math.min(0.8 * pp + 0.2 * gates, 1 - (1 - el) ** 3), dt = now - prev;
     prev = now;
     if (t > shown) shown = t - shown < 0.002 ? t : shown + (t - shown) * (1 - Math.exp(-dt / TAU));
     root.style.setProperty("--p", shown.toFixed(4));
@@ -147,8 +146,8 @@ export async function run(): Promise<void> {
     else if (root.dataset["ph"] === "sel" && /^Arrow(Left|Up|Right|Down)$/.test(e.key)) { e.preventDefault(); keys[/Left|Up/.test(e.key) ? 0 : 1]?.focus(); }
   }, { signal: ac.signal });
 
-  // Loading ends when the bytes, the gates (heroReady, world tail) and MIN are all done, but never after the 10 s cap; Esc ends it at once.
-  await Promise.race([Promise.all([ess.render, ess.raster, hr, tail, sleep(MIN - (performance.now() - t0))]), deadline, skipped]);
+  // Loading ends when the picker's faces, the gates (heroReady, world tail) and MIN are all done, but never after the 10 s cap; Esc ends it at once.
+  await Promise.race([Promise.all([ess.pick, hr, tail, sleep(MIN - (performance.now() - t0))]), deadline, skipped]);
   rel = true;
   await Promise.race([new Promise<void>((r) => { atMax = r; }), sleep(WAIT), skipped]);
   await Promise.race([sleep(HOLD), skipped]);

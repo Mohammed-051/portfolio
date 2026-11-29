@@ -4,7 +4,7 @@
 import { registry } from "../rr/registry.ts";
 import { store } from "../rr/store.ts";
 import type { World } from "./core.ts";
-import { eligible, tier } from "./eligible.ts";
+import { deferred, eligible, tier } from "./eligible.ts";
 import { mountPanels } from "./panels.ts";
 import { loadThrough } from "../components/sections/chunks.ts";
 
@@ -119,6 +119,7 @@ export function mountWorld(stage: HTMLElement): () => void {
   async function start() {
     if (started) return;
     started = true;
+    wake.abort();
     io.disconnect();
     cancelIdle();
     try {
@@ -184,19 +185,27 @@ export function mountWorld(stage: HTMLElement): () => void {
     if (win.requestIdleCallback) win.cancelIdleCallback?.(idle);
     else clearTimeout(idle);
   }
-  if (store.get().booted) schedule();
+  // Phones: the first scroll, tap or key after boot starts it instead of idle, so the hero's first seconds stay light.
+  const wake = new AbortController();
+  const later = () => {
+    const go = () => { if (store.get().booted) { wake.abort(); void start(); } };
+    for (const ev of ["scroll", "wheel", "pointerdown", "keydown"]) addEventListener(ev, go, { passive: true, signal: wake.signal });
+  };
+  const arm = deferred() ? later : schedule;
+  if (store.get().booted) arm();
   else {
-    const u = store.subscribe("booted", (n) => { if (n.booted) { u(); schedule(); } });
+    const u = store.subscribe("booted", (n) => { if (n.booted) { u(); arm(); } });
     unsubs.push(u);
   }
   // Late trigger. Not before boot: on a one-viewport hero Work is in range at load, and creation would race the entrance.
   const io = new IntersectionObserver((es) => {
-    if (es.some((e) => e.isIntersecting) && store.get().booted) void start();
+    if (es.some((e) => e.isIntersecting) && store.get().booted && !deferred()) void start(); // phones: Work is one screen down at load
   }, { rootMargin: "100% 0px" });
   io.observe(stage);
 
   return () => {
     ac.abort();
+    wake.abort();
     io.disconnect();
     cancelIdle();
     unsubs.forEach((u) => u());

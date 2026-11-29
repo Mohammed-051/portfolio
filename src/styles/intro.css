@@ -8,6 +8,12 @@ div.intro { display: none; }
 .rr-intro:not(.rr-intro-live) div.intro { animation: intro-net 1ms 10s forwards; }
 @keyframes intro-net { to { visibility: hidden; } }
 .rr-intro-live { overflow: hidden; }
+/* The page under the sheet is not painted until the sheet starts to lift, so the browser's largest-paint timing is the intro
+   the visitor sees, not a hero they cannot. Layout, decode and the GL warm-up still run behind it. After 10 s it shows under
+   the sheet anyway (the sheet still covers it), so crawlers, link previews and audits that never pick a view still see the page,
+   and so does a visitor whose intro script never ran. */
+.rr-intro:not(.rr-intro-out) #root { visibility: hidden; animation: intro-root 1ms 10s forwards; }
+@keyframes intro-root { to { visibility: visible; } }
 .intro__top { position: absolute; inset: 0 0 auto; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px var(--g, 24px); color: #EBE7DD; mix-blend-mode: difference; pointer-events: none; }
 .intro__name { margin: 0; display: flex; align-items: center; font: var(--name-weight) clamp(1.125rem, 2vw, 1.5rem)/1 var(--font-name); letter-spacing: var(--name-track); transform-origin: 0 50%; }
 .intro__name .mk::after { display: none; } /* difference blending would turn the red dot teal */
