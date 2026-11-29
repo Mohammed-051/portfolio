@@ -115,6 +115,8 @@ html::-webkit-scrollbar { display: none; }
 .mchip[aria-pressed="false"] .mode__opt--render, .mchip[aria-pressed="true"] .mode__opt--raster { color: var(--ink); }
 .mchip:hover, .mchip:focus-visible { box-shadow: 0 0 0 2px var(--ink); outline: none; }
 .nv[data-end] ~ .mchip { opacity: 0; visibility: hidden; pointer-events: none; }
+/* Under 1024 px it sits over text: it leaves with the bar on the way down and comes back with it on the way up. */
+@media (max-width: 1023px) { .nv[data-hide] ~ .mchip:not(:focus-visible) { opacity: 0; visibility: hidden; pointer-events: none; } }
 :root[data-mode="raster"] .mchip { border-radius: 0; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; transition: opacity 120ms steps(3), visibility 120ms steps(3); }
 :root[data-mode="raster"] .mchip .mode__opt { padding: 2px 4px; }
 :root[data-mode="raster"] .mchip[aria-pressed="false"] .mode__opt--render, :root[data-mode="raster"] .mchip[aria-pressed="true"] .mode__opt--raster { background: var(--ink); color: var(--paper); }

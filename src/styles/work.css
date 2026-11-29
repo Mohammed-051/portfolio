@@ -13,6 +13,7 @@
 .wk__detail[hidden] { display: none; }
 .wk__pre { margin: 0; color: var(--mute); }
 .wk__full { margin: 0; color: var(--ink); }
+.wk__item :is(.wk__pre, .wk__full) { display: none; } /* stack: the row above already names the project; the pin panel keeps its heading */
 .wk__media { position: relative; margin: 0; aspect-ratio: var(--tile-ratio); max-width: 560px; background: var(--panel); }
 .wk__media canvas { display: block; width: 100%; height: 100%; }
 .wk__media:not(:has(canvas)) { border: 1px solid var(--rule); background: none; }

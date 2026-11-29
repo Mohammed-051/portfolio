@@ -110,7 +110,7 @@
     --fs-1: clamp(0.8125rem, 0.7rem + 0.3vw, 1rem);
     --fs-3: clamp(1.375rem, 1rem + 1.4vw, 2.375rem);
     --pt: calc(var(--nav-h) + 8px);
-    --ph: min(100svh - var(--pt), 100vw * 1719 / 1538); /* object-fit: contain, by hand */
+    --ph: min(100svh - var(--pt), 100vw * 1719 / 1538, (125vw - 2.5 * var(--g) - 580px) * 1719 / 1538); /* contain, by hand; the third keeps the role column 208px wide */
     --pw: calc(var(--ph) * 1538 / 1719);
     --nt: 0.72;
     /* Name fitted to the measure (100cqi = hero content width / the face's one-line width in em), capped so its ink
@@ -130,11 +130,13 @@
   }
   :root[data-mode="raster"] .hero { --name-em: 7.25; --name-em-m: 4.25; --name-ov: -0.12; --name-ib: 0.74; } /* measured 7.22, 4.22 */
   @media (prefers-color-scheme: dark) { :root:not([data-mode="render"]) .hero { --name-em: 7.25; --name-em-m: 4.25; --name-ov: -0.12; --name-ib: 0.74; } }
-  @media (max-width: 760px) {
+  @media (max-width: 760px), (max-aspect-ratio: 5/6) { /* phones, and tablets upright: the portrait fills the width, so the hero stacks */
     .hero {
+      --pt: calc(var(--nav-h) + 40px); /* full-width portrait: its hair starts below the place and clock lines */
+      --ph: min(100svh - var(--pt), 100vw * 1719 / 1538); /* no side column to keep */
       --nt: 0.69;
       /* Two lines on phones: fitted to the longer word, "Mohammed" (--name-em-m em in each face; Render measured 5.21). */
-      --name: clamp(3rem, 100cqi / var(--name-em-m, 5.24), 7.5rem);
+      --name: clamp(3rem, 100cqi / var(--name-em-m, 5.24), 12rem);
       padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 136px); /* clear of the rail and the mode switch */
     }
   }
@@ -179,7 +181,7 @@
 
   /* The measure: as wide as the name. Role row and signature follow it, so they follow the active display face. */
   .hero__measure { width: fit-content; max-width: 100%; margin-inline: auto; }
-  @media (max-width: 760px) { .hero__measure { width: auto; } }
+  @media (max-width: 760px), (max-aspect-ratio: 5/6) { .hero__measure { width: auto; } }
 
   /* No outline, no shadow: legibility comes from the portrait fading out behind the name. */
   .wordmark {
@@ -198,7 +200,7 @@
   /* Line boxes hug the glyphs: Engine draws the GL texture into these boxes. One line on desktop, two on phone. */
   .wordmark__word { display: inline-block; }
   /* Phone: the two words step across the measure, "Mohammed" from the left edge, "Parvez" to the right. */
-  @media (max-width: 760px) {
+  @media (max-width: 760px), (max-aspect-ratio: 5/6) {
     .wordmark { width: auto; }
     .wordmark__word { display: block; width: max-content; margin-inline: 0 auto; }
     .wordmark__word:last-child { margin-inline: auto 0; }
@@ -208,12 +210,12 @@
 
   /* Role: a left column standing on the name's ascenders, flush with its first letter (desktop); in flow under it on
      phones. The offset is measured from the ink, not the line box, so it scales with the name. */
-  .hero__role { position: absolute; left: 0; bottom: calc(100% + var(--name) * var(--name-ov) + clamp(18px, 2.6svh, 36px)); width: min(26rem, 30vw, 50vw - var(--pw) * 0.35 - var(--g) - 16px); } /* clear of the left shoulder */
+  .hero__role { position: absolute; left: 0; bottom: calc(100% + var(--name) * var(--name-ov) + clamp(18px, 2.6svh, 36px)); width: min(26rem, 30vw, 50vw - var(--pw) * 0.4 - var(--g) - 24px); } /* clear of the left shoulder (0.36 of the frame from the axis) */
   .hero__lead > p { font-size: var(--fs-3); line-height: 1.2; font-weight: 500; letter-spacing: -0.01em; text-wrap: balance; }
   .hero__facts { display: grid; gap: 0; margin-top: 12px; font-size: var(--fs-1); line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
   .hero__facts li:last-child { color: var(--ink); }
   .hero > .hero__hint { position: absolute; left: var(--g); bottom: 40px; font-size: 0.6875rem; line-height: 1.5; color: var(--mute); }
-  @media (max-width: 760px) {
+  @media (max-width: 760px), (max-aspect-ratio: 5/6) {
     .hero__role { position: relative; bottom: auto; width: auto; margin-top: calc(22px - var(--name) * (0.9 - var(--name-ib))); } /* 22px from the ink */
     .hero__facts { font-size: 0.8125rem; line-height: 1.4; }
     .hero > .hero__hint { position: relative; left: auto; bottom: auto; margin-top: 18px; font-size: 0.625rem; }
@@ -224,7 +226,7 @@
      inlined. Enhanced: hidden until drawn (rr/signature.ts adds .is-drawn), with a CSS net that shows it after 10 s. */
   .hero__measure { position: relative; }
   .hero__sig { position: absolute; z-index: -1; left: 50%; top: calc(var(--ph) * (0.3 - var(--nt))); translate: -50% -50%; width: min(64vw, 130svh); aspect-ratio: 774 / 522; pointer-events: none; color: var(--rule); }
-  @media (max-width: 760px) { .hero__sig { width: 118vw; } }
+  @media (max-width: 760px), (max-aspect-ratio: 5/6) { .hero__sig { width: 118vw; } }
   .hero__sig :is(img, svg) { display: block; width: 100%; height: 100%; }
   .hero__sig img { opacity: .2; }
   :root[data-mode="raster"] .hero__sig img { filter: invert(1); } /* an <img> cannot inherit currentColor */

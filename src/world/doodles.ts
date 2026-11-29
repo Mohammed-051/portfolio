@@ -140,13 +140,15 @@ function pen(g: CanvasRenderingContext2D, raster: boolean, seed: number, thick =
 }
 type Pen = ReturnType<typeof pen>;
 
+const touch = () => matchMedia("(pointer: coarse)").matches; // touch screens tap, mice click
+
 const ARTS: Record<string, { w: number; h: number; draw(p: Pen): void }> = {
-  // Work cue: up and down arrows, "drag" with a small pair, "click to open" with a red circle round "click".
+  // Work cue: up and down arrows, "drag" with a small pair, "click to open" ("tap" on touch) with a red circle round the verb.
   cue: { w: 512, h: 384, draw(p) {
     p.arrow(60, 330, 60, 60); p.arrow(125, 60, 125, 330);
     p.word("drag", 190, 130, 86, -0.04);
     p.arrow(425, 140, 425, 68); p.arrow(470, 68, 470, 140);
-    const w = p.word("click", 196, 265, 74, 0.02);
+    const w = p.word(touch() ? "tap" : "click", 196, 265, 74, 0.02);
     p.loop(196 + w / 2, 239, w / 2 + 34, 48, p.red);
     p.word("to open", 214, 340, 58, 0.02);
   } },
@@ -195,7 +197,8 @@ const ARTS: Record<string, { w: number; h: number; draw(p: Pen): void }> = {
     p.blob(ell(36, 240, 12, 12), p.red); p.curve([[30, 234], [38, 240], [44, 246]], p.red); // yarn ball by the paw
   } },
   tap: { w: 480, h: 260, draw(p) {
-    p.word("tap screen", 16, 100, 84, -0.03);
+    // Sized to end by 448 of the 480: the monospace Raster face runs much wider than the handwriting.
+    p.word(touch() ? "tap screen" : "click screen", 16, 100, p.raster ? (touch() ? 72 : 60) : 84, -0.03);
     p.curve([[110, 140], [160, 195], [250, 215]]); p.arrow(250, 215, 420, 200);
   } },
   bench: { w: 460, h: 200, draw(p) {
@@ -204,7 +207,7 @@ const ARTS: Record<string, { w: number; h: number; draw(p: Pen): void }> = {
     p.line(114, 182, 110 + w, 178, p.red);
   } },
   copy: { w: 640, h: 200, draw(p) {
-    const w = p.word(matchMedia("(pointer: coarse)").matches ? "tap to copy" : "click to copy", 16, 80, 62, -0.01); // touch screens tap
+    const w = p.word(touch() ? "tap to copy" : "click to copy", 16, 80, 62, -0.01);
     p.line(20, 102, 16 + w, 98, p.red);
     p.curve([[w + 30, 56], [w + 84, 70], [w + 100, 128]]); p.arrow(w + 100, 128, w + 92, 186);
   } },

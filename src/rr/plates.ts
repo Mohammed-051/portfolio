@@ -146,13 +146,14 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const smart: Draw = (x, W, H, k, c) => {
   const m = textMask(W, H, NAMES.smart, "normal", true);
   const md = ctx2d(m, true).getImageData(0, 0, W, H).data;
-  const cs = Math.round(4 * k), dd = cs - (k > 1 ? k : 0);
+  // Cells scale with the plate (about 150 across), so the letter strokes stay several cells wide on a phone as on a wide screen.
+  const cs = Math.max(2, Math.round(W / 150)), dd = cs - (cs > 3 ? Math.max(1, Math.round(k)) : 0);
   const pi = new Path2D(), ps = new Path2D(); // cells are batched per colour, then filled twice
   for (let gy = 0; gy < H; gy += cs) {
     for (let gx = 0; gx < W; gx += cs) {
       const px = Math.min(W - 1, gx + (cs >> 1)), py = Math.min(H - 1, gy + (cs >> 1));
       const cov = md[(py * W + px) * 4 + 3]! / 255;
-      const ramp = 0.25 + 0.75 * (gx / W);
+      const ramp = 0.6 + 0.4 * (gx / W); // never under 60% ink, so the name reads from its first letter
       const v = cov ? cov * ramp : (gy / H) * 0.12;
       const t = (BAYER[((gy / cs) & 3) * 4 + ((gx / cs) & 3)]! + 0.5) / 16;
       if (v > t) (cov && gx > W * 0.9 ? ps : pi).rect(gx, gy, dd, dd);

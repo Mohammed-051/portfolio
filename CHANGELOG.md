@@ -20,6 +20,13 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - Glitched Server, Climate Controller and SMART-LIFE INCLUSION no longer show the internal caption "Title plate. Set from the project name, not a project image." under their plate.
 - On phones, a long repository link (such as ShadowAstra's) could not wrap, so the page laid out wider than the screen and cut off the Menu button and the Render/Raster switch. Repository links now wrap after a slash.
 - The Contact scene's hand-drawn hint says "tap to copy" on touch screens instead of "click to copy".
+- On phones the portrait no longer covers the place and clock lines at the top of the hero.
+- On phones and tablets the Render/Raster switch hides while you scroll down and comes back when you scroll up, so it no longer sits over text.
+- On screens taller than they are wide, such as upright tablets, the hero stacks as on a phone. Before, the role column shrank to about 40 to 80 px and cut off "Creator & Developer". On desktop the role column now keeps clear of the portrait's shoulder.
+- The hand-drawn hints match the device: "click" on the Work cue and "click screen" on the About table with a mouse, "tap" on touch screens. In Raster the About hint no longer runs past the edge of its sketch.
+- The SMART-LIFE INCLUSION title plate reads on phones and tablets: its dithered letters scale with the plate and start at 60% ink instead of fading out on the left.
+- On phones and in the stacked layout, each project's name is no longer repeated under its own row.
+- The browser tab and share title is "Mohammed Parvez · Raster & Render", so the name shows in tabs, bookmarks and search results.
 - The release check catches Placeholder Lab entries again. It looked for a `data-dummy` marker that nothing on the site wrote, so it could never fire. The no-JS page now marks each placeholder entry.
 
 ### Changed
