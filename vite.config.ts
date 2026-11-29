@@ -27,20 +27,29 @@ const rrContentRoute: Plugin = {
   },
 };
 
-/** Preload the wordmark face. Its hashed name only exists in the build bundle, so dev skips it. */
+/** Preload the name face of each look, so the hero and intro name fetch it early. The colour scheme picks the default look,
+ *  so each preload is scoped to its scheme: one font per visit. A saved rr-mode can override the scheme, so a visitor who
+ *  picked the other look gets the "wrong" face preloaded; theirs then loads as usual from the CSS. Hashed names only exist in
+ *  the build bundle, so dev skips it. A missing face fails the build instead of silently dropping the preload: until
+ *  2026-11-29 this looked for a retired face (Archivo) and preloaded nothing. */
+const NAME_FACES = [
+  { file: "bodoni-moda-latin-opsz-normal", media: "(prefers-color-scheme: light)" }, // Render
+  { file: "jersey-25-latin-400-normal", media: "(prefers-color-scheme: dark)" }, // Raster
+];
 const preloadDisplayFont: Plugin = {
   name: "preload-display-font",
   apply: "build",
   transformIndexHtml(_html, ctx) {
-    const file = Object.keys(ctx.bundle ?? {}).find((f) => f.includes("archivo-latin-standard-normal") && f.endsWith(".woff2"));
-    if (!file) return [];
-    return [
-      {
+    const files = Object.keys(ctx.bundle ?? {});
+    return NAME_FACES.map(({ file, media }) => {
+      const href = files.find((f) => f.includes(file) && f.endsWith(".woff2"));
+      if (!href) throw new Error(`preload-display-font: no ${file}*.woff2 in the bundle. Update NAME_FACES in vite.config.ts.`);
+      return {
         tag: "link",
-        attrs: { rel: "preload", as: "font", type: "font/woff2", href: `/${file}`, crossorigin: "" },
-        injectTo: "head-prepend",
-      },
-    ];
+        attrs: { rel: "preload", as: "font", type: "font/woff2", href: `/${href}`, media, crossorigin: "" },
+        injectTo: "head-prepend" as const,
+      };
+    });
   },
 };
 
