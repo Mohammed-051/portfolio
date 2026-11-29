@@ -40,6 +40,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
   - The 3D scene (three.js and the desk model) starts loading only after the hero has painted.
   - The footer's cat and garden (code and two image atlases, about 550 KB) load only when the footer comes within two screens.
   - In Lighthouse's simulated phone test on a local build (median of 5 runs), light mode went from a score of 0.51 to 0.62, with page weight down from 1.6 MB to 1.06 MB and Largest Contentful Paint from 7.5 s to 5.3 s. Dark mode went from 0.67 to 0.71, with Largest Contentful Paint from 4.6 s to 3.9 s.
+- On phones, Work folds each project to its name and one-line summary, with a "Show details" button that opens its plate, facts and repository link. The section is about half as long: 5,200 px instead of 10,700 px on a 375 px wide screen. Tablets and desktop still show every detail.
 - The bundle check now gives `index.html` its own 8 KB gzip ceiling. Its no-JavaScript copy of the project list grows with every project. The CSS and JavaScript on the fast path keep their 1.0.0 allowance of 108148 B.
 - The CI Lighthouse performance check (minimum 0.95) now warns instead of failing. GitHub's runners have no GPU, so the 3D page renders in software there and scores about 0.58. With a GPU it scores 0.93–0.96. Accessibility, best practices and SEO still fail the job.
 - The workflows now use GitHub Actions that run on Node.js 24: `checkout` and `setup-node` v5, `upload-artifact` v6, `download-artifact` v7. The v4 actions ran on the deprecated Node.js 20.

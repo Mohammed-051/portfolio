@@ -47,6 +47,8 @@ export const UI = {
     prev: "Previous project",
     next: "Next project",
     repo: "Repository",
+    more: "Show details",
+    less: "Hide details",
     fields: { kind: "Kind", role: "Role", year: "Year", status: "Status", stack: "Stack", credit: "Credit" },
   },
   lab: { practice: "Practice", tools: "Tools" },

@@ -14,6 +14,16 @@
 .wk__pre { margin: 0; color: var(--mute); }
 .wk__full { margin: 0; color: var(--ink); }
 .wk__item :is(.wk__pre, .wk__full) { display: none; } /* stack: the row above already names the project; the pin panel keeps its heading */
+/* Phones fold each project to its row and line; the toggle opens the plate, facts and link (Work.tsx Detail). */
+.wk__tog { display: none; }
+@media (max-width: 760px) {
+  .wk__tog { display: inline-block; align-self: flex-start; min-height: 44px; margin-block: -8px; padding: 0; line-height: 44px; cursor: pointer; text-decoration-color: currentColor; }
+  .wk__tog::after { content: "\a0+" / ""; } /* inline, so the underline runs on under the sign */
+  .wk__tog[aria-expanded="true"]::after { content: "\a0\2212" / ""; }
+  .wk__detail:not([data-open]) { padding-bottom: 20px; }
+  .wk__detail :is(.wk__media, .wk__facts, .wk__repo) { order: 1; } /* opened, the plate comes after the toggle */
+  .wk__detail:not([data-open]) :is(.wk__media, .wk__facts, .wk__repo) { display: none; }
+}
 .wk__media { position: relative; margin: 0; aspect-ratio: var(--tile-ratio); max-width: 560px; background: var(--panel); }
 .wk__media canvas { display: block; width: 100%; height: 100%; }
 .wk__media:not(:has(canvas)) { border: 1px solid var(--rule); background: none; }

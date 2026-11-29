@@ -14,17 +14,19 @@ import "../../styles/work.css";
 const ProjectBoard = lazy(() => import("./ProjectBoard"));
 
 /* Work: one cream sheet, the head and the project index together, scrolling with the page like About and Lab.
- * Stack layout is a plain list with every detail open. Pin layout (wide, fine pointer) is the index: a click on a row, Prev, Next
+ * Stack layout is a plain list with every detail open (on phones, folded behind a toggle). Pin layout (wide, fine pointer) is the index: a click on a row, Prev, Next
  * or a key only SELECTS a project and turns the 3D stack (the "ring" below); it never opens anything.
  * The project board (ProjectBoard.tsx, lazy) opens only from the 3D cards: the world dispatches "rr:project" with the index. */
 const N = WORK.length;
 const F = UI.work.fields;
 const Sep = () => <span className="sr-only">, </span>;
 
-function Detail({ w, id, hidden }: { w: WorkItem; id: string; hidden: boolean }) {
+/* Stack layout: on phones (work.css) only the row and the line show until "Show details" opens the plate, facts and link. */
+function Detail({ w, id, hidden, fold }: { w: WorkItem; id: string; hidden: boolean; fold: boolean }) {
   const facts = ([[F.kind, w.kind], [F.role, w.role], [F.year, w.year], [F.status, w.status], [F.stack, w.stack.join(", ")], [F.credit, w.credit]] as const).filter(([, v]) => v);
+  const [open, setOpen] = useState(false);
   return (
-    <div id={`${id}-detail`} className="wk__detail" hidden={hidden}>
+    <div id={`${id}-detail`} className="wk__detail" hidden={hidden} data-open={fold && !open ? undefined : ""}>
       {w.pre && <p className="wk__pre meta">{w.pre}</p>}
       <p className="wk__full heading">{w.title}</p>
       {w.plate && (
@@ -33,7 +35,12 @@ function Detail({ w, id, hidden }: { w: WorkItem; id: string; hidden: boolean })
         </figure>
       )}
       <p className="wk__line">{w.line}</p>
-      <dl className="wk__facts meta">
+      {fold && (
+        <button type="button" className="wk__tog link tap meta" aria-expanded={open} aria-controls={`${id}-facts`} onClick={() => setOpen(!open)}>
+          {open ? UI.work.less : UI.work.more}
+        </button>
+      )}
+      <dl id={`${id}-facts`} className="wk__facts meta">
         {facts.map(([k, v]) => (
           <div key={k}>
             <dt>{k}</dt>
@@ -204,7 +211,7 @@ export function Work() {
     return () => window.removeEventListener("rr:project", on);
   }, []);
 
-  const detail = (w: WorkItem, i: number) => <Detail key={w.id} w={w} id={`plate-${w.id}`} hidden={pin && i !== front} />;
+  const detail = (w: WorkItem, i: number) => <Detail key={w.id} w={w} id={`plate-${w.id}`} hidden={pin && i !== front} fold={!pin} />;
 
   return (
     <>
