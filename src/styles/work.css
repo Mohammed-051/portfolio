@@ -14,6 +14,9 @@
 .wk__pre { margin: 0; color: var(--mute); }
 .wk__full { margin: 0; color: var(--ink); }
 .wk__item :is(.wk__pre, .wk__full) { display: none; } /* stack: the row above already names the project; the pin panel keeps its heading */
+/* The way into the board without the 3D cards: under the line, an underlined key with an arrow, in ink with a red rule. */
+.wk__open { display: inline-block; align-self: flex-start; min-height: 44px; margin-block: -8px; padding: 0; line-height: 44px; cursor: pointer; color: var(--ink); text-decoration-color: var(--signal); }
+.wk__open::after { content: "\a0\2192" / ""; }
 /* Phones fold each project to its row and line; the toggle opens the plate, facts and link (Work.tsx Detail). */
 .wk__tog { display: none; }
 @media (max-width: 760px) {

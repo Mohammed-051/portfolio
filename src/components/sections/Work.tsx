@@ -16,13 +16,14 @@ const ProjectBoard = lazy(() => import("./ProjectBoard"));
 /* Work: one cream sheet, the head and the project index together, scrolling with the page like About and Lab.
  * Stack layout is a plain list with every detail open (on phones, folded behind a toggle). Pin layout (wide, fine pointer) is the index: a click on a row, Prev, Next
  * or a key only SELECTS a project and turns the 3D stack (the "ring" below); it never opens anything.
- * The project board (ProjectBoard.tsx, lazy) opens only from the 3D cards: the world dispatches "rr:project" with the index. */
+ * The project board (ProjectBoard.tsx, lazy) opens from the 3D cards (the world dispatches "rr:project" with the index) or
+ * from the "Read the case study" / "Open the project" button in each project's details, which needs no 3D. */
 const N = WORK.length;
 const F = UI.work.fields;
 const Sep = () => <span className="sr-only">, </span>;
 
 /* Stack layout: on phones (work.css) only the row and the line show until "Show details" opens the plate, facts and link. */
-function Detail({ w, id, hidden, fold }: { w: WorkItem; id: string; hidden: boolean; fold: boolean }) {
+function Detail({ w, id, hidden, fold, onOpen }: { w: WorkItem; id: string; hidden: boolean; fold: boolean; onOpen: (el: HTMLElement) => void }) {
   const facts = ([[F.kind, w.kind], [F.role, w.role], [F.year, w.year], [F.status, w.status], [F.stack, w.stack.join(", ")], [F.credit, w.credit]] as const).filter(([, v]) => v);
   const [open, setOpen] = useState(false);
   return (
@@ -35,6 +36,10 @@ function Detail({ w, id, hidden, fold }: { w: WorkItem; id: string; hidden: bool
         </figure>
       )}
       <p className="wk__line">{w.line}</p>
+      {/* The board's way in that needs no 3D: keyboards, phones before the world loads, devices that never load it. */}
+      <button type="button" className="wk__open link tap meta" onClick={(e) => onOpen(e.currentTarget)}>
+        {w.featured ? UI.work.caseStudy : UI.work.board}<span className="sr-only">: {w.title}</span>
+      </button>
       {fold && (
         <button type="button" className="wk__tog link tap meta" aria-expanded={open} aria-controls={`${id}-facts`} onClick={() => setOpen(!open)}>
           {open ? UI.work.less : UI.work.more}
@@ -212,7 +217,9 @@ export function Work() {
   }, []);
 
   // Stack: phones fold every project; an archive project folds at every width (work.css), so the list stays short.
-  const detail = (w: WorkItem, i: number) => <Detail key={w.id} w={w} id={`plate-${w.id}`} hidden={pin && i !== front} fold={!pin} />;
+  const detail = (w: WorkItem, i: number) => (
+    <Detail key={w.id} w={w} id={`plate-${w.id}`} hidden={pin && i !== front} fold={!pin} onOpen={(el) => setBoard((b) => b ?? { i, opener: el })} />
+  );
 
   return (
     <>

@@ -28,6 +28,14 @@
 .bd__meta { display: flex; flex-wrap: wrap; gap: 4px 24px; }
 .bd__title { margin: 0; font-size: clamp(2rem, 1.2rem + 3.6vw, 4.25rem); line-height: 1.02; max-width: 18ch; text-wrap: balance; color: var(--ink); }
 
+/* At a glance (featured boards): what, my role, result, then the links. Hairlines above and below; stacked on phones,
+   three columns from 900 px. */
+.bd__glance { display: flex; flex-direction: column; gap: 8px; padding: 20px 0 8px; border-block: 1px solid var(--rule); }
+.bd__glance dl { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px 32px; }
+.bd__glance dt { color: var(--mute); text-transform: uppercase; }
+.bd__glance dd { margin: 6px 0 0; color: var(--ink); font-family: var(--font-read); font-size: 1rem; line-height: 1.45; text-wrap: pretty; }
+.bd__glance-links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 24px; }
+
 /* Slots: 16:9 hero, 4:3 gallery. The placeholder sits under the <img>; the image hides it once it has loaded. */
 .bd__slot { position: relative; margin: 0; width: 100%; overflow: hidden; background: var(--panel); border: 1px solid var(--rule); }
 .bd__slot[data-ratio="16:9"] { aspect-ratio: 16 / 9; }
@@ -70,6 +78,7 @@
 @media (min-width: 900px) {
   .bd__sec { grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); gap: 24px; }
   .bd__foot { grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3fr); gap: 40px; }
+  .bd__glance dl { grid-template-columns: minmax(0, 5fr) minmax(0, 3fr) minmax(0, 4fr); }
 }
 @media (max-width: 599px) { .bd__gal { grid-template-columns: minmax(0, 1fr); } }
 

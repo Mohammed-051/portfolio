@@ -137,6 +137,25 @@ export default function ProjectBoard({ w, opener, onClose }: { w: WorkItem; open
             </p>
           </div>
 
+          {/* A case study's first screen answers a reviewer's three questions (what, whose part, what came of it) and gives
+              the way in, before any image. Board-wide sections below keep the full text. */}
+          {c && (
+            <section className="bd__glance" aria-label={CASE.glance}>
+              <dl>
+                <div><dt className="meta">{CASE.what}</dt><dd>{w.line}</dd></div>
+                {w.role && <div><dt className="meta">{CASE.role}</dt><dd>{w.role}</dd></div>}
+                <div><dt className="meta">{CASE.result}</dt><dd>{c.glance}</dd></div>
+              </dl>
+              {links.length > 0 && (
+                <ul className="bd__glance-links">
+                  {links.map((l) => (
+                    <li key={l.href}><a className="bd__a" href={l.href} rel="noopener" target="_blank">{l.label}<span aria-hidden="true"> &#8599;</span></a></li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+
           <Slot hero src={w.images.hero} ratio="16:9" alt={`${w.title}, hero`} />
           <div className="bd__gal">
             {w.images.gallery.map((src, i) => <Slot key={src} src={src} ratio="4:3" alt={`${w.title}, image ${i + 1}`} />)}
