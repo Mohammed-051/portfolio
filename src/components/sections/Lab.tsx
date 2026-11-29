@@ -2,7 +2,7 @@ import { m } from "motion/react";
 import { HEAD, LAB, PRACTICE, TOOLS } from "../../lib/content";
 import { UI } from "../../lib/site";
 import { Bench } from "./Bench";
-import { Lede, Rise, SectionHead } from "./parts";
+import { Lede, SectionHead } from "./parts";
 import { fade, useReveal } from "./reveal";
 
 /* Lab: head and lede, practice and tools, the bench figure (L.01), then the other LAB entries as plain rows. */
@@ -21,7 +21,7 @@ export function Lab() {
 
       <div className="col-span-full mt-12 grid grid-cols-subgrid gap-y-6 lg:mt-20">
         <h2 id="lab-title" className="display col-span-full text-display-l">
-          <Rise own>Lab</Rise>
+          Lab
         </h2>
         <Lede copy={HEAD.lab} />        <dl className="meta col-span-full grid gap-y-1 text-bone-300 md:grid-cols-[8rem_1fr]">
           <dt className="text-bone-500">{UI.lab.practice}</dt>

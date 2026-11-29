@@ -22,6 +22,7 @@
   ::selection { background: var(--color-ember); color: var(--color-ink-950); }
   input, textarea { caret-color: var(--color-ember); }
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 0; }
+  :root[data-mode="raster"] :focus-visible { outline-style: dotted; } /* the Raster ring, as the nav keys and the intro */
   /* No-JS only; with JS the prepaint script turns OS reduced motion (or the visitor's choice) into html.calm, see motion.css. */
   @media (prefers-reduced-motion: reduce) {
     html:not(.js) *, html:not(.js) ::before, html:not(.js) ::after { transition-duration: 0s !important; animation-duration: 0s !important; scroll-behavior: auto !important; }
@@ -39,10 +40,11 @@
 }
 
 @utility meta {
-  font-family: var(--font-mono);
-  font-size: var(--text-mono-xs);
-  line-height: var(--text-mono-xs--line-height);
-  letter-spacing: var(--text-mono-xs--letter-spacing);
+  /* theme.css clears Tailwind's --font-* and --text-* defaults, so this names the site's own tokens (Raster's read face is mono). */
+  font-family: var(--font-read);
+  font-size: var(--text-meta);
+  line-height: 1.45;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
 }
@@ -143,7 +145,7 @@
   .hero > :not(.rr-gl) { position: relative; } /* paints above the GL canvas Engine prepends to the hero */
 
   .hero__meta, .hero__hint {
-    font-family: var(--font-mono);
+    font-family: var(--font-read);
     font-size: var(--fs-0);
     letter-spacing: 0.06em;
     text-transform: uppercase;

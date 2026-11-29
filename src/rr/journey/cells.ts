@@ -21,7 +21,6 @@ export const stepped = (n: number) => (p: number) => Math.floor(p * n) / n; // p
 export const out2 = (p: number) => 1 - (1 - p) ** 2;
 export const out3 = (p: number) => 1 - (1 - p) ** 3;
 export const out4 = (p: number) => 1 - (1 - p) ** 4;
-export const io1 = (p: number) => (p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) ** 2);
 export const io2 = (p: number) => (p < 0.5 ? 4 * p ** 3 : 1 - 4 * (1 - p) ** 3);
 /** Render: the smooth curve. Raster: n hard steps. */
 export const pick = (smooth: (p: number) => number, n: number) => (p: number) => (raster() ? stepped(n)(p) : smooth(p));

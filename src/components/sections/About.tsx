@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { HEAD, SHEETS } from "../../lib/content";
 import { write } from "../../rr/write.ts";
-import { Lede, Rise, SectionHead } from "./parts";
+import { Lede, SectionHead } from "./parts";
 
 /* About: six paper sheets on the card, a designer's notebook on a desk. Headings and captions are
    plain markup, visible at once; only the margin tags are typed in with the scroll (rr/write.ts). */
@@ -67,7 +67,7 @@ export function About() {
       <div className="wcard col-span-full grid grid-cols-subgrid">
         <SectionHead label="About" note="Profile" />
         <h2 id="about-title" className="display col-span-full mt-12 text-display-l lg:mt-20">
-          <Rise own>About</Rise>
+          About
         </h2>
         <Lede copy={HEAD.about} className="mt-6 lg:mt-8" />
 

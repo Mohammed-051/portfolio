@@ -78,10 +78,6 @@ export function Contact() {
   return (
     <div className="ct col-span-full">
       <div className="ct__frame">
-        {/* The footer sheet: display: contents without the world; with it, the sheet that slides over the table. */}
-        <div className="ct__sheet">
-          <FooterPlay />
-        </div>
         <div className="ct__ask">
           <p className="ct__h display text-display-m" aria-hidden="true">Contact</p>
           <p className="ct__line">{UI.contact.line}</p>
@@ -114,6 +110,12 @@ export function Contact() {
           </div>
           <p className="ct__avail meta">{copied ? UI.contact.copied : ""}</p>
           <p className="ct__mailw">{failed === "world" ? failLink : UI.contact.line}</p>
+        </div>
+        {/* The footer sheet: display: contents without the world; with it, the sheet that slides over the table. It is
+            drawn last in every layout (order: 9, or the stage pinned behind the ask), so it comes last in the markup too:
+            Tab reaches the contact links before "Back to top". */}
+        <div className="ct__sheet">
+          <FooterPlay />
         </div>
         <p className="sr-only" role="status" aria-live="polite">{say}</p>
       </div>

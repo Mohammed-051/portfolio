@@ -78,7 +78,7 @@ html::-webkit-scrollbar { display: none; }
 .nv .nv__k[aria-current="true"] { color: var(--color-bone-100); }
 .nv .nv__k[aria-current="true"]::before { transform: none; background: var(--nv-sig, var(--signal)); }
 .nv { --nv-sig: #FF4F3A; } /* the bar is dark: the brighter red keeps 3:1 there in Render too */
-.nv .nv__k:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; color: var(--color-bone-100); }
+.nv .nv__k:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; color: var(--color-bone-100); } /* the key's own ink, which follows the bar: page ink vanished on the dark bar once scrolled */
 .nv .nv__k:active { translate: 0 1px; }
 .nv__v { color: var(--color-bone-500); }
 @media (hover: hover) {
@@ -88,7 +88,7 @@ html::-webkit-scrollbar { display: none; }
 :root[data-mode="raster"] .nv .nv__k { padding-inline: 4px; font: 500 0.75rem/1 var(--font-read); letter-spacing: 0.06em; text-transform: uppercase; transition: translate var(--duration-press) steps(2); }
 :root[data-mode="raster"] .nv .nv__k::before { content: none; }
 :root[data-mode="raster"] .nv .nv__k[aria-current="true"] { background: var(--color-bone-100); color: var(--color-ink-950); box-shadow: inset 0 0 0 1px var(--color-ink-950), inset 0 -3px 0 var(--signal); }
-:root[data-mode="raster"] .nv .nv__k:focus-visible { outline-style: dotted; outline-offset: 2px; }
+:root[data-mode="raster"] .nv .nv__k:focus-visible { outline-style: dotted; }
 @media (hover: hover) {
   :root[data-mode="raster"] .nv .nv__k:hover, :root[data-mode="raster"] .nv .nv__k:hover .nv__v { background: var(--color-bone-100); color: var(--color-ink-950); }
 }
@@ -117,6 +117,6 @@ html::-webkit-scrollbar { display: none; }
 .nv[data-end] ~ .mchip { opacity: 0; visibility: hidden; pointer-events: none; }
 /* Under 1024 px it sits over text: it leaves with the bar on the way down and comes back with it on the way up. */
 @media (max-width: 1023px) { .nv[data-hide] ~ .mchip:not(:focus-visible) { opacity: 0; visibility: hidden; pointer-events: none; } }
-:root[data-mode="raster"] .mchip { border-radius: 0; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; transition: opacity 120ms steps(3), visibility 120ms steps(3); }
+:root[data-mode="raster"] .mchip { border-radius: 0; font-family: var(--font-read); text-transform: uppercase; letter-spacing: 0.06em; transition: opacity 120ms steps(3), visibility 120ms steps(3); }
 :root[data-mode="raster"] .mchip .mode__opt { padding: 2px 4px; }
 :root[data-mode="raster"] .mchip[aria-pressed="false"] .mode__opt--render, :root[data-mode="raster"] .mchip[aria-pressed="true"] .mode__opt--raster { background: var(--ink); color: var(--paper); }

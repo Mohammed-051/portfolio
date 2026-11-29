@@ -5,9 +5,9 @@ import { registry, type Handle } from "./registry.ts";
 import { store } from "./store.ts";
 import type { Ctx } from "./journey/cells.ts";
 
-const SEL = "[data-rr-line],[data-rr-rule],[data-rr-words],[data-rr-frame],[data-rr-seam],[data-rr-parallax]";
+const SEL = "[data-rr-line],[data-rr-rule],[data-rr-seam]";
 const ROOT = "section[data-rr-seam]";
-const VARS = ["--rr-seam", "--rr-p"];
+const VARS = ["--rr-seam"];
 
 export async function createJourney(o: { signal: AbortSignal }): Promise<Handle> {
   const life = new AbortController();
@@ -59,9 +59,6 @@ export async function createJourney(o: { signal: AbortSignal }): Promise<Handle>
       }
       if (el.matches(ROOT) && "rrSeam" in d) seam.bindSeam(c, el);
       if ("rrRule" in d) scenes.bindRule(c, el);
-      if ("rrFrame" in d) scenes.bindFrame(c, el);
-      if ("rrWords" in d) type.bindWords(c, el);
-      if ("rrParallax" in d) scenes.bindParallax(c, el, parseFloat(d["rrParallax"] ?? ""));
       mark(el);
     }
     for (const [h, ls] of lines) type.bindLines(c, h, ls);

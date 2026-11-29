@@ -51,13 +51,15 @@
 .wk__bar button { all: unset; flex: 0 1 auto; white-space: normal; line-height: 1.15; min-height: 44px; display: inline-flex; align-items: center; cursor: pointer; color: var(--ink); transition: translate 80ms; }
 @media (hover: hover) { .wk__bar button:hover { color: var(--signal); } }
 .wk__bar button:active, .wk__row > button:active { translate: 0 1px; }
-.wk__bar button:focus-visible { color: var(--signal); outline: 2px solid currentColor; outline-offset: 3px; }
+.wk__bar button:focus-visible { color: var(--signal); }
+/* all: unset above drops the page ring, so these buttons draw it themselves (motion.css, the hover matrix). */
+:is(.wk__bar button, .wk__row > button):focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+:root[data-mode="raster"] :is(.wk__bar button, .wk__row > button):focus-visible { outline-style: dotted; }
 /* The index is a plain list, front row marked: the drum itself is the 3D stack. */
 .wk__stage .wk { margin-top: 16px; }
 .wk__stage .wk__item { border-top: 1px solid var(--rule); }
 .wk__stage .wk__row { opacity: 0.56; transition: opacity var(--duration-fast), color var(--duration-fast); }
 .wk__stage [data-active] .wk__row { opacity: 1; }
-.wk button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .wk__row > button { transition: translate 80ms; }
 /* The front project’s detail under the index: all six share one grid cell, so the sheet is as tall as the tallest. */
 .wk__stage .wk__details { display: grid; margin-top: 24px; }
@@ -79,7 +81,9 @@
 :root:is(.has-world, .world-wait) {
   --table: #1d1c19;
   --card: var(--paper);
-  --wcard-w: clamp(400px, 38vw, 580px);
+  /* 38% of the width up to 580 px; from about 1610 px wide it grows again at 36%, to 720 px, so a big screen keeps the
+     card-to-desk balance of a 1440 one instead of shrinking the card to 30% or less. */
+  --wcard-w: clamp(400px, 38vw, max(580px, min(36vw, 720px)));
   --wslot: min(92vw, 62svh);
 }
 :root:is(.has-world, .world-wait)[data-mode="raster"] { --table: #080807; --card: var(--panel); }

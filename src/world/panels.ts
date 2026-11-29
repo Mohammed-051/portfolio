@@ -47,6 +47,28 @@ export function mountPanels(): () => void {
   // so the window's contents and the page move in the same frame (no one-frame slip).
   let offLenis = () => {};
   void registry.whenReady("scroll", ac.signal).then((s) => { offLenis = s.lenis?.on("scroll", scroll) ?? offLenis; if (ac.signal.aborted) offLenis(); }, () => {});
+  // Keyboard focus inside a window: the browser would scroll the capped card on its own (out of step with the page, so
+  // the next scroll snaps it back) or not at all, and the focused control sat below the window, unseen. Instead move the
+  // page to where scroll() shows the control a third of the way down the window. After the browser's own focus scroll.
+  addEventListener("focusin", (e) => {
+    const t = e.target;
+    if (!(t instanceof HTMLElement)) return;
+    const el = t.closest<HTMLElement>(SEL), m = el && travel.get(el);
+    if (!el || !m?.t) return;
+    requestAnimationFrame(() => {
+      const sec = el.closest("section");
+      if (!sec || !el.isConnected) return;
+      const frame = el.clientHeight, er = el.getBoundingClientRect(), tr = t.getBoundingClientRect();
+      const y = tr.top - er.top + el.scrollTop; // the control's offset in the card's contents
+      const now = Math.min(m.t, Math.max(0, m.top - sec.getBoundingClientRect().top)); // what scroll() shows here
+      if (y - now >= 16 && y - now + tr.height <= frame - 16) { scroll(); return; } // already in the window
+      const s = Math.min(m.t, Math.max(0, Math.round(y - frame / 3)));
+      const to = Math.round(scrollY + sec.getBoundingClientRect().top - (m.top - s));
+      const sc = registry.get("scroll");
+      if (sc) void sc.scrollTo(to, { immediate: true }); else window.scrollTo(0, to);
+      scroll();
+    });
+  }, { signal: ac.signal });
   // Render and Raster faces have different metrics.
   document.fonts.addEventListener("loadingdone", measure, { signal: ac.signal });
   void document.fonts.ready.then(() => { if (!ac.signal.aborted) measure(); });

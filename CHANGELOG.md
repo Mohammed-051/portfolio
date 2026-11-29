@@ -16,6 +16,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- Small labels (section labels, project numbers and kinds, Previous and Next project, the Contact tiles) are back to their small tracked size, 12 to 13 px depending on screen width. They had been showing at body size, 18 px, because the label style pointed at font and size settings the theme had removed, so labels looked as loud as the project titles beside them.
+- Every keyboard stop shows a focus ring: red on content, the control's own ink on the nav and footer, dotted in Raster. The Work list and its Previous and Next buttons had none, and the nav keys' ring disappeared on the dark bar once you scrolled.
+- Tab reaches the contact links before "Back to top", in the same order they are drawn.
+- Tabbing through the About and Lab cards on desktop keeps the focused control in view. Where a card is taller than the screen and scrolls inside a window, the page now scrolls to show the control instead of leaving it hidden below the window.
 - The build preloads the name font again: Bodoni Moda for light mode (Render) and Jersey 25 for dark mode (Raster). The preload step was still looking for Archivo, a font the site no longer uses, so it had been preloading nothing. The build now fails if a listed font is missing.
 - Glitched Server, Climate Controller and SMART-LIFE INCLUSION no longer show the internal caption "Title plate. Set from the project name, not a project image." under their plate.
 - On phones, a long repository link (such as ShadowAstra's) could not wrap, so the page laid out wider than the screen and cut off the Menu button and the Render/Raster switch. Repository links now wrap after a slash.
@@ -31,6 +35,8 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Changed
 
+- On wide desktop screens the content card grows with the screen, up to 720 px. Before, it stopped at 580 px, so on a 1920 px screen it took about 30% of the width; it now keeps the same balance with the 3D desk as at 1440 px.
+- Calmer scrolling, with the 3D Work desk as the one signature moment: only the Work heading rises as you scroll; the About, Lab and Bench headings stand still. Unused code for the old "reading light" word dimming, section parallax and the Bench frame wipe is removed.
 - The 3D models and the project and portrait images are cached for an hour, then refreshed in the background, so repeat visits no longer re-check every file with the server.
 - Project board images are WebP instead of PNG: 7.3 MB down to 2.6 MB across the 44 images. Each image uses lossless WebP where that is smaller (mostly flat interface screens), and lossy quality 85 otherwise.
 - CI runs the release check with `--allow-dummy`: Placeholder Lab entries and missing board images show as warnings on the run. The release workflow still fails on them.

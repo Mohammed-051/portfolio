@@ -4,7 +4,6 @@ import { UI } from "../../lib/site";
 import "../../styles/bench.css";
 import { Raster } from "./Raster";
 import { Showcase } from "./Showcase";
-import { Rise } from "./parts";
 import { fade, useReveal } from "./reveal";
 
 const B = UI.bench;
@@ -23,7 +22,7 @@ export function Bench() {
     <>
       <m.div className="bench col-span-full mt-12 grid grid-cols-subgrid gap-y-6 lg:mt-20" {...reveal}>
         <h3 id="bench-title" className="heading col-span-full text-display-m md:col-span-4 lg:col-span-6">
-          <Rise own>{B.heading}</Rise>
+          {B.heading}
         </h3>
         <m.p
           variants={fade}

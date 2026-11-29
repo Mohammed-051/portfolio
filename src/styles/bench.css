@@ -1,7 +1,5 @@
 /* Lab, entry L.01: the heading and the "From a line to pixels" showcase. Colours come from the mode tokens, so Render and Raster
    both read correctly. Signal red marks the active tab and hover borders; never a fill. */
-/* Doto's dots hang below the tight display line box; the reveal clip cut them. Room under the line, same advance. */
-:root[data-mode="raster"] :is(#bench-title, #bench-title .rise) { padding-bottom: 0.14em; margin-bottom: -0.14em; }
 
 .bench__btn {
   min-height: 44px;
@@ -18,7 +16,6 @@
   transition: border-color var(--duration-fast), color var(--duration-fast);
 }
 .bench__btn:hover { color: var(--ink); border-color: var(--signal); }
-.bench__btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
 
 /* "From a line to pixels" (rr/showcase): four self-playing demos in a tablist. Nothing here is scroll-linked and no height
    is reserved: the block is exactly as tall as its figure. Mono readouts in both modes. */
@@ -46,7 +43,6 @@
 .xs__tab[aria-selected="true"] { color: var(--ink); border-color: var(--signal); box-shadow: inset 0 -2px 0 var(--signal); }
 .xs__n { font-family: var(--xs-mono); font-size: 0.85em; color: var(--mute); }
 .xs__tab[aria-selected="true"] .xs__n { color: var(--signal); }
-.xs__tab:focus-visible, .xs__fig .bench__btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
 
 .xs__body { display: grid; gap: 24px; }
 /* Container, not viewport: inside the world's Lab card the column is about 470 px wide at any screen width. */
