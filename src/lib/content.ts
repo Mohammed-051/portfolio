@@ -122,11 +122,11 @@ export const WORK: WorkItem[] = [
   },
   {
     n: "W.04", id: "climate-controller", featured: true, pre: "Automated Inventory", title: "Climate Controller", kind: "Embedded hardware",
-    status: "Advanced prototype", credit: "Solo project",
-    line: "A 2-layer PCB and firmware for an ESP32-based controller using a DHT22 sensor and SSD1306 OLED.",
-    overview: "A custom 2-layer PCB and bare-metal ESP32 firmware for industrial environmental automation.",
-    build: "Sensing uses a DHT22 sensor, with readout on an SSD1306 OLED display.",
-    highlights: ["Custom 2-layer PCB", "Bare-metal ESP32 firmware", "DHT22 sensing with an SSD1306 OLED display"],
+    status: "Advanced prototype", role: "Hardware, firmware and paper", credit: "Solo project",
+    line: "A low-cost ESP32 controller that watches a storeroom's temperature and humidity and runs fans or dehumidifiers on its own.",
+    overview: "In Dhaka's damp climate, a closed storeroom can pass 70% relative humidity, and stock left in it grows mould or corrodes. Constant air conditioning costs too much, and checking by hand gets missed. This controller watches the room all the time and switches fans or dehumidifiers only when they are needed.",
+    build: "An ESP32 reads a DHT22 temperature and humidity sensor, shows its state on an SSD1306 OLED screen and switches the room's fan or dehumidifier through a relay. The firmware is C++ on the Arduino core, tested in simulation, and the controller has its own 2-layer PCB.",
+    highlights: ["Custom 2-layer PCB", "ESP32 firmware in C++", "DHT22 sensing with an SSD1306 OLED readout", "A written paper on the design"],
     stack: ["ESP32", "2-layer PCB", "Firmware", "DHT22", "SSD1306 OLED"], plate: "climate-controller", links: [], images: shots("climate-controller"),
   },
   {
