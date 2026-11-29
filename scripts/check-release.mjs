@@ -3,7 +3,7 @@
 // Fails on bracketed placeholder prose like "[repo link pending]" in built .html/.js. Also fails on unfinished content
 // unless --allow-dummy is passed (CI allows it and lists it as warnings; the release workflow does not):
 //  - a data-dummy marker: the no-JS page marks every Lab entry still flagged `dummy: true` in content.ts;
-//  - a project board image missing from dist/images/projects/<id>/ (hero.png, 01.png to 03.png), for every project
+//  - a project board image missing from dist/images/projects/<id>/ (hero.webp, 01.webp to 03.webp), for every project
 //    the no-JS page lists (its article ids are plate-<id>).
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -50,7 +50,7 @@ const ids = existsSync(index) ? [...new Set([...readFileSync(index, 'utf8').matc
 if (!ids.length) errors.push(`${index}: no project articles (<article id="plate-<id>">) found, so board images were not checked`)
 const unfinished = []
 for (const id of ids) {
-  const missing = SLOTS.filter((s) => !existsSync(join(dist, 'images', 'projects', id, `${s}.png`)))
+  const missing = SLOTS.filter((s) => !existsSync(join(dist, 'images', 'projects', id, `${s}.webp`)))
   if (missing.length) unfinished.push(`${id}: board image(s) missing: ${missing.join(', ')}`)
 }
 if (dummies) unfinished.unshift(`${dummies} Lab entr${dummies === 1 ? 'y' : 'ies'} still marked Placeholder`)

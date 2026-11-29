@@ -10,7 +10,8 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 - `sitemap.xml` listing the home, privacy and terms pages, referenced from `robots.txt`, and a canonical link on the home page.
 - `twitter:description` and `twitter:image` tags, so shares on X no longer rely on the Open Graph fallback.
-- The release check now also lists every project missing a board image (`hero.png`, `01.png` to `03.png`).
+- Structured data (JSON-LD) on the home page: a Person (name, location, university, skills, GitHub, LinkedIn and ArtStation) and the WebSite. It is built from `src/lib/site.ts` at build time. The CSP hash guard and the bundle check skip it, since browsers never run it; the bundle check makes sure it parses and stays under 2 KB.
+- The release check now also lists every project missing a board image (`hero.webp`, `01.webp` to `03.webp`).
 
 ### Fixed
 
@@ -20,6 +21,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Changed
 
+- Project board images are WebP instead of PNG: 7.3 MB down to 2.6 MB across the 44 images. Each image uses lossless WebP where that is smaller (mostly flat interface screens), and lossy quality 85 otherwise.
 - CI runs the release check with `--allow-dummy`: Placeholder Lab entries and missing board images show as warnings on the run. The release workflow still fails on them.
 - The bundle check now gives `index.html` its own 8 KB gzip ceiling. Its no-JavaScript copy of the project list grows with every project. The CSS and JavaScript on the fast path keep their 1.0.0 allowance of 108148 B.
 - The CI Lighthouse performance check (minimum 0.95) now warns instead of failing. GitHub's runners have no GPU, so the 3D page renders in software there and scores about 0.58. With a GPU it scores 0.93–0.96. Accessibility, best practices and SEO still fail the job.

@@ -45,14 +45,14 @@ export const BOARD = {
   stack: "Stack", people: "Role / Credits", links: "Repository / Live", role: "Role", credit: "Credit",
   none: "Details to come.", noLinks: "No public link yet.", repo: "Repository",
 };
-/** Where a board image lives: public/images/projects/<slug>/hero.png and 01.png to 03.png. A missing file shows a labelled
+/** Where a board image lives: public/images/projects/<slug>/hero.webp and 01.webp to 03.webp. A missing file shows a labelled
  *  paper placeholder (ProjectBoard.tsx), so adding the real files later needs no code edit, only a rebuild (dev restart). */
 // vite.config.ts also imports this file under the node tsconfig, where import.meta.env is untyped and absent.
 const BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? "/";
 export const GALLERY_SLOTS = ["01", "02", "03"] as const;
 const shots = (slug: string) => ({
-  hero: `${BASE}images/projects/${slug}/hero.png`,
-  gallery: GALLERY_SLOTS.map((n) => `${BASE}images/projects/${slug}/${n}.png`),
+  hero: `${BASE}images/projects/${slug}/hero.webp`,
+  gallery: GALLERY_SLOTS.map((n) => `${BASE}images/projects/${slug}/${n}.webp`),
 });
 export type WorkItem = {
   n: string; id: WorkId; title: string; pre?: string; line: string; kind: string;

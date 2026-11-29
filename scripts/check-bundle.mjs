@@ -40,9 +40,21 @@ const row = (file, { raw, gz }, budget) => {
 const attr = (tag, name) => tag.match(new RegExp(`\\b${name}=["']([^"']+)["']`))?.[1]
 const local = (url) => url && !/^(https?:)?\/\//.test(url) && url.replace(/^\//, '')
 
-// (a) exactly two scripts: the inline classic #rr-prepaint (at most 1 KB of text) and one external module
+// (a) exactly two scripts: the inline classic #rr-prepaint (at most 1 KB of text) and one external module.
+// Plus at most one JSON-LD data block (structured data): browsers never run it, so it is not counted as a script,
+// but it must be inline, valid JSON and small.
+const LD_BYTES = 2048
 const html = readFileSync(htmlPath, 'utf8')
-const scripts = [...html.matchAll(/(<script\b[^>]*>)([\s\S]*?)<\/script>/gi)].map(([, tag, text]) => ({ tag, text }))
+const tags = [...html.matchAll(/(<script\b[^>]*>)([\s\S]*?)<\/script>/gi)].map(([, tag, text]) => ({ tag, text }))
+const ld = tags.filter(({ tag }) => attr(tag, 'type') === 'application/ld+json')
+const scripts = tags.filter((t) => !ld.includes(t))
+if (ld.length > 1) errors.push(`index.html: expected at most 1 JSON-LD block, found ${ld.length}`)
+for (const { tag, text } of ld) {
+  const bytes = Buffer.byteLength(text)
+  if (attr(tag, 'src')) errors.push('index.html: the JSON-LD block must be inline')
+  if (bytes > LD_BYTES) errors.push(`index.html: JSON-LD is ${bytes} bytes, over ${LD_BYTES}`)
+  try { JSON.parse(text) } catch (e) { errors.push(`index.html: JSON-LD does not parse: ${e.message}`) }
+}
 if (scripts.length !== 2) errors.push(`index.html: expected exactly 2 <script>, found ${scripts.length}`)
 const prepaint = scripts.filter(({ tag }) => attr(tag, 'id') === 'rr-prepaint')
 const modules = scripts.filter(({ tag }) => attr(tag, 'src') && attr(tag, 'type') === 'module')

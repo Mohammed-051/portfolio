@@ -15,6 +15,32 @@ const rrFallback = (): Plugin => ({
   transformIndexHtml: (html) => html.replace("<!--rr-fallback-->", renderFallback()),
 });
 
+/** Structured data for search engines: a Person and the WebSite, built from site.ts so it never drifts from the page.
+ *  A data block, not a script: browsers never run it, so the CSP hash guard and the bundle check skip it. */
+const ORIGIN = "https://mohammedparvez.work/";
+const rrJsonLd = (): Plugin => ({
+  name: "rr-json-ld",
+  transformIndexHtml(html) {
+    const { SITE, LINKS } = site;
+    const [locality, country] = SITE.place.split(", ");
+    const person = {
+      "@type": "Person",
+      "@id": `${ORIGIN}#person`,
+      name: SITE.name,
+      url: ORIGIN,
+      jobTitle: "Creator and Developer",
+      description: SITE.support,
+      address: { "@type": "PostalAddress", addressLocality: locality, addressCountry: country },
+      affiliation: { "@type": "CollegeOrUniversity", name: "Daffodil International University" },
+      knowsAbout: ["C", "C++", "Computer graphics", "Embedded systems", "Arduino", "ESP32", "STM32", "Augmented reality", "Virtual reality", "Unity", "Blender"],
+      sameAs: LINKS.map((l) => l.href),
+    };
+    const website = { "@type": "WebSite", "@id": `${ORIGIN}#website`, url: ORIGIN, name: SITE.brand, inLanguage: "en", author: { "@id": person["@id"] } };
+    const json = JSON.stringify({ "@context": "https://schema.org", "@graph": [person, website] }).replace(/</g, "\\u003c"); // so no "</script>" in the data can end the block early
+    return html.replace("<!--rr-ld-->", `<script type="application/ld+json" id="rr-ld">${json}</script>`);
+  },
+});
+
 /** Dev-only JSON dump of the site content for content checks. Never part of the production build. */
 const rrContentRoute: Plugin = {
   name: "rr-content-route",
@@ -53,12 +79,12 @@ const preloadDisplayFont: Plugin = {
   },
 };
 
-/** PNGs present under public/images/projects/<slug>/ now, so the board requests only files that exist (no 404s). */
+/** WebP images present under public/images/projects/<slug>/ now, so the board requests only files that exist (no 404s). */
 const projectImages = (() => {
   const root = fileURLToPath(new URL("./public/images/projects", import.meta.url));
   if (!existsSync(root)) return [];
   return readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory())
-    .flatMap((d) => readdirSync(`${root}/${d.name}`).filter((f) => f.endsWith(".png")).map((f) => `images/projects/${d.name}/${f}`));
+    .flatMap((d) => readdirSync(`${root}/${d.name}`).filter((f) => f.endsWith(".webp")).map((f) => `images/projects/${d.name}/${f}`));
 })();
 
 /** Production headers, shared by Vercel and `vite preview` so CSP violations show up locally. */
@@ -77,6 +103,7 @@ const cspHashGuard = (): Plugin => {
       const csp = siteHeaders.find((h) => h.key === "Content-Security-Policy")?.value ?? "";
       for (const m of html.matchAll(/<(script|style)(\s[^>]*)?>([\s\S]*?)<\/\1>/gi)) {
         if (m[1].toLowerCase() === "script" && /\ssrc\s*=/i.test(m[2] ?? "")) continue;
+        if (/\stype\s*=\s*["']application\/ld\+json["']/i.test(m[2] ?? "")) continue; // a data block, never executed
         const hash = `sha256-${createHash("sha256").update(m[3].replace(/\r\n?/g, "\n")).digest("base64")}`;
         if (!csp.includes(`'${hash}'`)) throw new Error(`CSP hash guard: inline <${m[1]}> in dist/index.html has hash '${hash}' missing from vercel.json Content-Security-Policy. Update vercel.json.`);
       }
@@ -86,7 +113,7 @@ const cspHashGuard = (): Plugin => {
 
 export default defineConfig({
   define: { __PROJECT_IMAGES__: JSON.stringify(projectImages) },
-  plugins: [react(), tailwindcss(), preloadDisplayFont, rrFallback(), rrContentRoute, cspHashGuard()],
+  plugins: [react(), tailwindcss(), preloadDisplayFont, rrFallback(), rrJsonLd(), rrContentRoute, cspHashGuard()],
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
