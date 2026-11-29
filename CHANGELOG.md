@@ -27,6 +27,12 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - The 3D models and the project and portrait images are cached for an hour, then refreshed in the background, so repeat visits no longer re-check every file with the server.
 - Project board images are WebP instead of PNG: 7.3 MB down to 2.6 MB across the 44 images. Each image uses lossless WebP where that is smaller (mostly flat interface screens), and lossy quality 85 otherwise.
 - CI runs the release check with `--allow-dummy`: Placeholder Lab entries and missing board images show as warnings on the run. The release workflow still fails on them.
+- Faster first load on phones:
+  - The hero portrait is preloaded with the HTML: the ink mask in light mode, the pixel portrait in dark mode.
+  - The intro loads the page's own look first and the other look after it, so the two do not share bandwidth before the first paint.
+  - The 3D scene (three.js and the desk model) starts loading only after the hero has painted.
+  - The footer's cat and garden (code and two image atlases, about 550 KB) load only when the footer comes within two screens.
+  - In Lighthouse's simulated phone test on a local build (median of 5 runs), light mode went from a score of 0.51 to 0.62, with page weight down from 1.6 MB to 1.06 MB and Largest Contentful Paint from 7.5 s to 5.3 s. Dark mode went from 0.67 to 0.71, with Largest Contentful Paint from 4.6 s to 3.9 s.
 - The bundle check now gives `index.html` its own 8 KB gzip ceiling. Its no-JavaScript copy of the project list grows with every project. The CSS and JavaScript on the fast path keep their 1.0.0 allowance of 108148 B.
 - The CI Lighthouse performance check (minimum 0.95) now warns instead of failing. GitHub's runners have no GPU, so the 3D page renders in software there and scores about 0.58. With a GPU it scores 0.93–0.96. Accessibility, best practices and SEO still fail the job.
 - The workflows now use GitHub Actions that run on Node.js 24: `checkout` and `setup-node` v5, `upload-artifact` v6, `download-artifact` v7. The v4 actions ran on the deprecated Node.js 20.

@@ -46,6 +46,15 @@ function Name() {
 
 /** Decorative closing stage: back canvas, the name, front canvas. The worlds live in rr/closing.ts; without canvas 2D or
  *  that module the canvases go and the name stays, so the stage never depends on them. */
+/** Resolves once el is within two screens of the viewport, or at once without IntersectionObserver, or on abort. */
+const near = (el: Element, signal: AbortSignal) =>
+  new Promise<void>((done) => {
+    if (typeof IntersectionObserver === "undefined") return done();
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); done(); } }, { rootMargin: "200% 0px" });
+    io.observe(el);
+    signal.addEventListener("abort", () => { io.disconnect(); done(); }, { once: true });
+  });
+
 export function FooterPlay() {
   const [failed, setFailed] = useState(() => !has2d());
   const host = useRef<HTMLDivElement>(null);
@@ -60,6 +69,10 @@ export function FooterPlay() {
     void (async () => {
       // Child effects run before App's orchestrator effect, so read the generation after it has begun.
       await null;
+      if (signal.aborted) return;
+      // The footer sits a page's length below the hero: its world (code, two image atlases, a 2D loop) waits until it comes
+      // near, so a first load, a phone most of all, does not download and run it before the page above is ready.
+      await near(h, signal);
       if (signal.aborted) return;
       const handle = await guardCreateAsync("closing", signal, registry.gen, async () =>
         (await import("../../rr/closing.ts")).create({ signal, host: h, back: b, front: f }),

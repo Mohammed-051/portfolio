@@ -53,16 +53,24 @@ async function mod(name: string, load: () => Promise<unknown>): Promise<void> {
 }
 
 let tailed = false;
-/** Starts both manifests; the tail starts once either mode's essentials are in. Returns the per-mode essentials promises. */
+/** Starts both manifests, the page's own look first and the other right after it, so the two sets do not share a phone's
+ *  bandwidth before the first paint; both are still in before the picker shows. The tail starts once the first set is in.
+ *  Returns the per-mode essentials promises. */
 export function start(): Record<Mode, Promise<void>> {
   const ess = (m: Mode) => Promise.all(MANIFEST[m].map((u) => get(u))).then(tail);
-  return { render: ess("render"), raster: ess("raster") };
+  const first: Mode = document.documentElement.dataset["mode"] === "raster" ? "raster" : "render";
+  const a = ess(first), b = a.then(() => ess(first === "render" ? "raster" : "render"));
+  return first === "render" ? { render: a, raster: b } : { render: b, raster: a };
 }
+/** After the frame that paints with the essentials in (two frames, then a task): three.js is heavy to download, parse and
+ *  run, so on a phone it would hold back the hero's first paint if it started in the same frame. */
 function tail() {
   if (tailed || !eligible()) return;
   tailed = true;
-  void mod("world chunk", () => import("../world/core.ts"));
-  void get(GLB, true);
+  requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
+    void mod("world chunk", () => import("../world/core.ts"));
+    void get(GLB, true);
+  })));
 }
 
 /** Progress 0..1 of one mode's essentials, the set the hero waits for, so 100% means it can enter; the tail streams after

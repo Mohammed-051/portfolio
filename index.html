@@ -32,6 +32,10 @@ setTimeout(function(){c.contains("booted")||c.add("rr-boot-timeout")},2600);})()
     <title>Raster &amp; Render</title>
     <link rel="canonical" href="https://mohammedparvez.work/" />
     <!--rr-ld-->
+    <!-- The hero portrait is the largest paint: fetch it with the HTML, not after the app has drawn the hero. One per scheme,
+         like the font preloads. The Render portrait is a CSS mask, which is fetched in CORS mode, hence crossorigin. -->
+    <link rel="preload" as="image" href="/portrait/portrait-ink.webp" type="image/webp" media="(prefers-color-scheme: light)" fetchpriority="high" crossorigin />
+    <link rel="preload" as="image" href="/portrait/portrait-px-raster.png" media="(prefers-color-scheme: dark)" fetchpriority="high" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
