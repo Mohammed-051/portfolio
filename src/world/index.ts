@@ -123,7 +123,8 @@ export function mountWorld(stage: HTMLElement): () => void {
     io.disconnect();
     cancelIdle();
     try {
-      const [{ createWorld }, { createWorkStation }, { createAboutStation }, { createLabStation }, { createSignStation }, { withScatter }, { withDoodles }] = await load();
+      const [{ createWorld, breathe }, { createWorkStation }, { createAboutStation }, { createLabStation }, { createSignStation }, { withScatter }, { withDoodles }] = await load();
+      await breathe(); // the chunks evaluated in this task; the renderer gets one of its own
       if (ac.signal.aborted) return;
       const s = store.get();
       const w = (world = createWorld({ tier: tier(), mode: s.mode, reduced: s.motion === "reduced", onFail: fail }));
@@ -135,9 +136,12 @@ export function mountWorld(stage: HTMLElement): () => void {
       html.classList.remove("world-wait");
       registry.get("refresh")?.request("layout");
       const about = document.getElementById("about"), lab = document.getElementById("lab");
+      // A task each (breathe), so a tap during the build waits for one station at most. No frame draws before warm().
       w.add(withDoodles(w.ctx, withScatter(w.ctx, work))); // the props ride on the first station: it is always on the frame list
-      if (about) w.add(createAboutStation(w.ctx, about));
-      if (lab) w.add(createLabStation(w.ctx, lab));
+      await breathe();
+      if (about) { w.add(createAboutStation(w.ctx, about)); await breathe(); }
+      if (lab) { w.add(createLabStation(w.ctx, lab)); await breathe(); }
+      if (ac.signal.aborted || world !== w) return;
       const sign = createSignStation(w.ctx, lab ?? document.getElementById("contact"), paintTiles);
       w.add(sign);
       holdTiles(sign, ac.signal);

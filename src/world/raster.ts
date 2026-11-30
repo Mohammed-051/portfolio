@@ -2,10 +2,10 @@
 // Red survives as the Raster signal. Alpha is dithered too, so the light pool on the table reads as a dot screen.
 import {
   Mesh, NearestFilter, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, WebGLRenderTarget,
-  type Camera, type WebGLRenderer,
+  type Camera, type Object3D, type WebGLRenderer,
 } from "three";
 
-export interface RasterPass { render(scene: Scene, camera: Camera): void; setSize(w: number, h: number, cell: number): void; dispose(): void }
+export interface RasterPass { render(scene: Scene, camera: Camera): void; compile(o: Object3D, scene: Scene, camera: Camera): Promise<unknown>; setSize(w: number, h: number, cell: number): void; dispose(): void }
 
 export function createRasterPass(renderer: WebGLRenderer): RasterPass {
   const rt = new WebGLRenderTarget(4, 4, { minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: true });
@@ -36,6 +36,7 @@ export function createRasterPass(renderer: WebGLRenderer): RasterPass {
   quad.frustumCulled = false;
   const post = new Scene().add(quad);
   const cam = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  let quadP: Promise<unknown> | null = null;
 
   return {
     render(scene, camera) {
@@ -44,6 +45,14 @@ export function createRasterPass(renderer: WebGLRenderer): RasterPass {
       renderer.render(scene, camera);
       renderer.setRenderTarget(null);
       renderer.render(post, cam);
+    },
+    /** Starts linking o's shaders as this pass draws them: into the target, a variant of their own (linear output, not
+     *  the canvas's). The dither quad's with the first call. */
+    compile(o, scene, camera) {
+      renderer.setRenderTarget(rt);
+      const p = renderer.compileAsync(o, camera, scene);
+      renderer.setRenderTarget(null);
+      return quadP ? p : Promise.all([p, (quadP = renderer.compileAsync(post, cam))]);
     },
     setSize(w, h, cell) {
       const rw = Math.ceil(w / cell), rh = Math.ceil(h / cell);

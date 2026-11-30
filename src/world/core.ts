@@ -2,12 +2,13 @@
 // light. Stations sit along -y; scroll moves one camera between their rest poses (eased, never hijacked). Renders on
 // demand only: zero frames while idle, outside the Work..Contact band, or hidden.
 import {
-  BasicShadowMap, CanvasTexture, HemisphereLight, Mesh, MeshStandardMaterial, NoToneMapping, PCFShadowMap, PerspectiveCamera,
+  BasicShadowMap, CanvasTexture, HemisphereLight, type Material, Mesh, MeshStandardMaterial, NoToneMapping, PCFShadowMap, PerspectiveCamera,
   PlaneGeometry, RepeatWrapping, Scene, SpotLight, SRGBColorSpace, Vector3, WebGLRenderer,
 } from "three";
 import type { Mode } from "../rr/store.ts";
 import type { RasterPass } from "./raster.ts";
-import { ensureFaces } from "./kit.ts";
+import { breathe, ensureFaces } from "./kit.ts";
+export { breathe } from "./kit.ts";
 
 export type Tier = "desktop" | "tablet" | "phone";
 export const TIERS = {
@@ -74,6 +75,7 @@ const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const DEG = Math.PI / 180;
 const ORBIT = { yaw: 6, pitch: 4, back: 1200 };
 const LIGHT_D = 16; // key light distance from the table point it aims at
+const LINK_CAP = 1500; // ms the first frame waits for shaders to link off the main thread (warm)
 // Transit window: a station's mark climbs from MS to ME viewport heights. MS starts the move before the station
 // shows, spreading it over 0.9 vh.
 const MS = 1.15, ME = 0.25, DRIFT = 0.04, STEPS = 24;
@@ -143,7 +145,7 @@ export function createWorld(o: { tier: Tier; mode: Mode; reduced: boolean; onFai
   /** Once the first frame is up, build the Raster pass and both modes' faces at idle, so a switch never waits. */
   const preload = () => { if (!dead) { void loadPass(); ensureFaces("raster"); } };
   let raf = 0, last = 0, frames = 0, on = false, inBand = false, lost = false, dead = false, cleared = true;
-  let W = 1, H = 1, navH = 56, bake = 0, moved = false, jump = false, lastC = NaN, warmed = false;
+  let W = 1, H = 1, navH = 56, bake = 0, moved = false, jump = false, lastC = NaN, warmed = false, shaded = false;
   let lostTimer = 0;
   const ptr = { x: -1, y: -1, over: false, t: 0, tap: null as null | { x: number; y: number }, click: null as null | { x: number; y: number }, dx: 0, dy: 0 };
   const LIT = { hemi: 0.35, key: 2.6 }; // the mode's own intensities (applyMode); ctx.dark scales them
@@ -225,7 +227,7 @@ export function createWorld(o: { tier: Tier; mode: Mode; reduced: boolean; onFai
 
   function tick(now: number) {
     raf = 0;
-    if (!on || !stations.length) { last = 0; return; }
+    if (!on || !stations.length || !shaded) { last = 0; return; }
     const dt = last ? Math.min(0.1, Math.max(0, now - last) / 1000) /* exp easing is stable at any dt; a 50 ms cap stretched the settle on slow GPUs past 3 s */ : 1 / 60;
     let busy = false;
 
@@ -456,11 +458,33 @@ export function createWorld(o: { tier: Tier; mode: Mode; reduced: boolean; onFai
     setPanels(els) { clearPanels(); panels = els; request(); },
     transit: () => ({ ...tr }),
     warm() {
-      return (ctx.mode === "raster" ? loadPass() : Promise.resolve()).then(() => new Promise<boolean>((r) => {
-        warmed = true;
-        redraw();
-        requestAnimationFrame(() => r(!dead && frames > 0));
-      }));
+      // The scene's shaders link in parallel (KHR_parallel_shader_compile) before the first frame; linked on first use
+      // instead, they blocked a phone's main thread for over a second. Programs are set up a mesh at a time (only meshes
+      // that bring a new material) with a yield every 30 ms: setup alone took 230 ms at 4x CPU. No frame draws until then
+      // (tick), and never later than LINK_CAP: past it the first frame links what is left itself, so a slow phone never
+      // trips the FIRST_FRAME fallback (index.ts) waiting here.
+      const compile = async () => {
+        const linking: Promise<unknown>[] = [], seen = new Set<Material>(), meshes: Mesh[] = [];
+        scene.traverseVisible((o) => { if ((o as Mesh).isMesh) meshes.push(o as Mesh); });
+        let t0 = performance.now();
+        for (const m of meshes) {
+          if (shaded || dead) return;
+          const mats = (Array.isArray(m.material) ? m.material : [m.material]).filter((x) => !seen.has(x));
+          if (!mats.length) continue;
+          mats.forEach((x) => seen.add(x));
+          linking.push(pass && ctx.mode === "raster" ? pass.compile(m, scene, camera) : renderer.compileAsync(m, camera, scene));
+          if (performance.now() - t0 > 30) { await breathe(); t0 = performance.now(); }
+        }
+        await Promise.all(linking);
+      };
+      return (ctx.mode === "raster" ? loadPass() : Promise.resolve())
+        .then(() => Promise.race([compile().catch(() => {}), new Promise((r) => setTimeout(r, LINK_CAP))]))
+        .then(() => new Promise<boolean>((r) => {
+          shaded = true;
+          warmed = true;
+          redraw();
+          requestAnimationFrame(() => r(!dead && frames > 0));
+        }));
     },
     dispose() {
       if (dead) return;

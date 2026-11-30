@@ -15,6 +15,9 @@ export interface Face { render: MeshStandardMaterial; raster: MeshToonMaterial; 
 const faces = new Set<Face>();
 /** Draws every live face for mode m now (both modes' textures exist before the first switch). */
 export const ensureFaces = (m: Mode) => faces.forEach((f) => f.ensure(m));
+/** Hands the main thread back between build steps: a phone answers a tap within one step, not after the whole build.
+ *  A plain task, not scheduler.yield: its continuations ran ahead of a waiting tap, one after another. */
+export const breathe = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
 
 let paperSet: { albedo: HTMLCanvasElement; relief: HTMLCanvasElement } | undefined, blobC: HTMLCanvasElement | undefined;
 const sources = new WeakMap<HTMLCanvasElement, CanvasTexture["source"]>();
@@ -128,7 +131,7 @@ export function kit(ctx: Ctx) {
       if (import.meta.env.DEV) map.userData["lumaShift"] = (before - meanLuma(c)) / before;
     };
     tint(c);
-    if (early) void fontsFor("render").then(() => {
+    if (early) void fontsFor("render").then(breathe).then(() => {
       if (!handReady()) return;
       const c2 = draw("render", rw);
       tint(c2);
@@ -142,7 +145,7 @@ export function kit(ctx: Ctx) {
       ensure(m) {
         if (m !== "raster" || drawn) return;
         drawn = true;
-        void fontsFor("raster").then(() => {
+        void fontsFor("raster").then(breathe).then(() => { // one face per task
           f.raster.map = tex(draw("raster", sw), true);
           f.raster.needsUpdate = true;
           ctx.request();

@@ -46,6 +46,15 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - The loading screen paints as soon as the stylesheet arrives, about 1 s on a throttled phone instead of about 2.2 s. Its first frame (the doors, "Loading" and the 0 % counter) is what the intro script would draw anyway, so it no longer waits for the main script; only the Sound key stays hidden until the script can read the saved setting. The inline style's hash in the Content-Security-Policy (`vercel.json`) changes with it.
 - While the loading screen covers the page, the hero shader draws only when something changes, not every frame. It still draws once to warm up, but no longer spends about half a second of phone CPU on frames nobody can see.
 - The loading counter no longer checks the device type on every frame (two media queries and a forced layout each time); the answer is worked out once.
+- Phones answer taps while the 3D scene builds. The scene used to build in one go, blocking the page for about 3 s on a slow phone, so a tap during that time waited for all of it. It now builds in small steps and hands control back to the browser between them:
+  - The scene adds one station, one card face and one hand-drawn sketch at a time.
+  - Shaders compile in the background where the browser supports it, so the first frame no longer stalls on them. It waits at most 1.5 s, then draws anyway.
+  - Card and contact text is fitted from a size estimate, not by trying every font size from the largest down. Each canvas font size costs a few milliseconds the first time it is measured.
+  - Picking a look in the intro paints straight away. The hand-off's first changes were animations Chrome does not count as a paint, so the measured response ran on until the look switched, about 0.7 s later on a slow phone.
+  - Test conditions: a local production build on a simulated phone (393 × 851 px) with a 6× slower CPU, 150 ms latency and 1.6 Mbps. First visits ran with an empty cache; return visits were served with the site's cache headers and a warm cache.
+  - On a first visit to dark mode, picking light mode in the intro and then scrolling and tapping through Work, the slowest response (Interaction to Next Paint) went from 640–808 ms to 152–184 ms. On a first visit to light mode it went from 152–160 ms to 136 ms.
+  - The slowest single block of main-thread work after the first scroll went from about 3.1–3.5 s to under 0.5 s (4× slower CPU).
+  - Paint times and layout shift are unchanged: first paint and Largest Contentful Paint about 2 s on a first visit, Largest Contentful Paint about 1.3 s on a return visit, layout shift under 0.01. The look of the scene is unchanged.
 
 ### Changed
 

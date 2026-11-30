@@ -65,14 +65,49 @@ function wrap(g: CanvasRenderingContext2D, text: string, max: number): string[] 
   return lines;
 }
 
-/** Largest size from `from` down whose wrap fits a W x H box at line height lh x size; returns the size and lines. */
+/** The largest size on the grid from, from - step, ... (not below min) for which ok holds, else the lowest: what stepping
+ *  down from `from` finds. A canvas pays 1-2 ms for the first measure at each new font size (a phone at 4x CPU blocked
+ *  3 s building the faces), so the walk starts at a guess (text widths scale with size) and checks only around it. */
+function largest(from: number, min: number, step: number, guess: number, ok: (s: number) => boolean): number {
+  const lo = from - Math.floor((from - min) / step) * step;
+  let s = Math.min(from, Math.max(lo, from - Math.ceil((from - guess) / step) * step));
+  if (Number.isNaN(s)) s = from;
+  if (ok(s)) { while (s + step <= from && ok(s + step)) s += step; return s; }
+  while (s - step >= lo) { s -= step; if (ok(s)) return s; }
+  return s;
+}
+
+/** wrap() predicted at any size from the words' widths at `from` (g.font is set to it here): line count and widest line.
+ *  No measuring per size, so it only guesses; the caller confirms with a real wrap. */
+function predictWrap(g: CanvasRenderingContext2D, t: string, font: string, W: number) {
+  g.font = font;
+  const ww = t.split(" ").map((w) => g.measureText(w).width), sp = g.measureText(" ").width;
+  return (k: number) => {
+    let n = 1, cur = -1, widest = 0;
+    for (const w of ww) {
+      const x = cur < 0 ? w * k : cur + (sp + w) * k;
+      if (x > W && cur >= 0) { n++; cur = w * k; } else cur = x;
+      widest = Math.max(widest, cur);
+    }
+    return { n, widest };
+  };
+}
+
+/** Largest size from `from` down whose wrap fits a W x H box at line height lh x size; returns the size and lines,
+ *  with g.font left at that size. */
 function fit(g: CanvasRenderingContext2D, t: string, font: (s: number) => string, from: number, min: number, W: number, H: number, lh: number) {
-  let s = from, lines: string[];
-  for (;; s -= 1) {
+  const at = predictWrap(g, t, font(from), W);
+  const looks = (s: number) => { const p = at(s / from); return p.n * s * lh <= H && p.widest <= W; };
+  let guess = from;
+  while (guess > min && !looks(guess)) guess--;
+  const ok = (s: number) => {
     g.font = font(s);
-    lines = wrap(g, t, W);
-    if (s <= min || (lines.length * s * lh <= H && lines.every((l) => g.measureText(l).width <= W))) return { s, lines };
-  }
+    const lines = wrap(g, t, W);
+    return lines.length * s * lh <= H && lines.every((l) => g.measureText(l).width <= W);
+  };
+  const s = largest(from, min, 1, guess, ok);
+  g.font = font(s);
+  return { s, lines: wrap(g, t, W) };
 }
 
 /** One 1.6:1 plate face, drawn in a 1024 x 640 logical box at width w. No image exists for any project, so the face
@@ -167,7 +202,8 @@ export function drawPeek(item: WorkItem, mode: Mode, w: number): HTMLCanvasEleme
   let t = item.pre ? `${item.pre} ${item.title}` : item.title, s = raster ? 12 : 38;
   if (raster) t = t.toUpperCase();
   mg.font = font(s);
-  while (s > (raster ? 7 : 20) && mg.measureText(t).width > lim) mg.font = font(--s);
+  s = largest(s, raster ? 7 : 20, 1, (s * lim) / mg.measureText(t).width, (z) => { mg.font = font(z); return mg.measureText(t).width <= lim; });
+  mg.font = font(s);
   if (mg.measureText(t).width > lim) {
     while (t.length > 1 && mg.measureText(`${t}...`).width > lim) t = t.slice(0, -1);
     t = `${t.trimEnd()}...`;
@@ -215,10 +251,13 @@ export function drawCard(o: { n?: string; kind?: string; title: string; chip?: b
   if (o.kind) { if (raster) g.fillText(o.kind.toUpperCase(), L, 120, W); else put(g, mode, o.kind.toUpperCase(), L, 96); }
   g.fillStyle = p.rule;
   g.fillRect(L, raster ? 156 : 124, W, raster ? 8 : 2);
-  let s = o.big ? 200 : raster ? 120 : 92, lines: string[];
-  const t = raster ? o.title.toUpperCase() : o.title;
-  do { g.font = `${f.dw} ${s}px ${f.display}`; lines = wrap(g, t, W); s -= 4; } while ((lines.length > 2 || lines.some((l) => g.measureText(l).width > W)) && s > 36);
-  s += 4;
+  const from = o.big ? 200 : raster ? 120 : 92, t = raster ? o.title.toUpperCase() : o.title, font = (z: number) => `${f.dw} ${z}px ${f.display}`;
+  const at = predictWrap(g, t, font(from), W);
+  let guess = from;
+  while (guess > 40) { const p = at(guess / from); if (p.n <= 2 && p.widest <= W) break; guess -= 4; }
+  const s = largest(from, 37, 4, guess, (z) => { g.font = font(z); const ls = wrap(g, t, W); return ls.length <= 2 && ls.every((l) => g.measureText(l).width <= W); });
+  g.font = font(s);
+  const lines = wrap(g, t, W);
   g.fillStyle = p.ink;
   const y0 = H - 72 - (o.chip ? 70 : 0) - (Math.min(2, lines.length) - 1) * s * 1.04;
   lines.slice(0, 2).forEach((ln, k) => put(g, mode, ln, L, y0 + k * s * 1.04, 0.5));
@@ -266,8 +305,11 @@ export function drawContact(mode: Mode, w: number): HTMLCanvasElement {
     g.beginPath(); g.roundRect(t.x + lw / 2, t.y + lw / 2, t.w - lw, t.h - lw, raster ? 0 : 13); g.stroke();
     // The label, fitted to the tile; Raster sets it larger and heavier so the dither keeps it.
     const label = TILE_LABELS[i]!.toUpperCase();
-    let s = raster ? 64 : 44;
-    do g.font = small(mode, 800, s--); while (g.measureText(label).width > t.w - 56 && s > 12);
+    const from = raster ? 64 : 44, room = t.w - 56;
+    g.font = small(mode, 800, from);
+    const size = largest(from, 13, 1, (from * room) / g.measureText(label).width, (z) => { g.font = small(mode, 800, z); return g.measureText(label).width <= room; });
+    g.font = small(mode, 800, size);
+    const s = size - 1; // the baseline offset has always been one under the size
     g.fillStyle = p.ink;
     put(g, mode, label, t.x + 28, t.y + 28 + s);
     // The action, bottom right: Copy on Email, an out-arrow on the links. Paths, not a glyph.

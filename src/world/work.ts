@@ -11,7 +11,7 @@ import { type Ctx, type Frame, type Rest, type Station, type Target } from "./co
 import { cues, lockAxis, release, spring, SPRING } from "./cues.ts";
 import { drawFace, drawPeek, fontsFor } from "./faces.ts";
 import { withDesk } from "./desk.ts";
-import { kit } from "./kit.ts";
+import { breathe, kit, type Face } from "./kit.ts";
 
 const N = WORK.length, TAU = Math.PI * 2, DEG = Math.PI / 180;
 const PW = 1.6, PH = 1, PT = 0.022; // plate, world units (1.6:1 like the preview)
@@ -34,6 +34,7 @@ const smooth = (x: number) => x * x * (3 - 2 * x);
 
 export async function createWorkStation(ctx: Ctx, stage: HTMLElement): Promise<Station> {
   await fontsFor(ctx.mode);
+  await breathe(); // the renderer was just made in this task
   const { scene, camera } = ctx;
   const section = stage.closest("section") ?? stage;
   const K = kit(ctx);
@@ -42,8 +43,10 @@ export async function createWorkStation(ctx: Ctx, stage: HTMLElement): Promise<S
   // ---- Plates: bevelled paper cards, face texture on +z, a darker rim, plain paper behind.
   const box = K.card(PW, PH, PT);
   const body = K.paper(0xede9e0, 0xd9d4c8), edge = K.edge(0xede9e0, 0xb8b3a7), back = K.paper(0xd8d2c6, 0x8c877c);
-  const faces = WORK.map((w) => K.face((m, px) => drawFace(w, m, px), 1280, 640));
-  const peeks = WORK.map((w) => K.face((m, px) => drawPeek(w, m, px), 768, 640));
+  // One printed face per task (breathe): drawn back to back they held a phone's main thread for seconds.
+  const faces: Face[] = [], peeks: Face[] = [];
+  for (const w of WORK) { faces.push(K.face((m, px) => drawFace(w, m, px), 1280, 640)); await breathe(); }
+  for (const w of WORK) { peeks.push(K.face((m, px) => drawPeek(w, m, px), 768, 640)); await breathe(); }
   const plates = faces.map(() => {
     const m = new Mesh(box);
     m.castShadow = m.receiveShadow = true;

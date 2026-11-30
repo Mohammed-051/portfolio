@@ -7,7 +7,7 @@
 import { Mesh, MeshStandardMaterial, PlaneGeometry, type CanvasTexture, type Material } from "three";
 import type { Mode } from "../rr/store.ts";
 import type { Ctx, Station } from "./core.ts";
-import { kit } from "./kit.ts";
+import { breathe, kit } from "./kit.ts";
 
 const DEG = Math.PI / 180;
 const RS = 0.22; // Raster canvas scale: about 87 texels per wu, the cue's old density
@@ -252,6 +252,7 @@ export function paint(c: HTMLCanvasElement, name: string, raster: boolean) {
 export async function whenInk(m: Mode, paintNow: () => void) {
   const f = await import("./faces.ts");
   await f.fontsFor(m);
+  await breathe(); // a task of its own, not the tail of whatever loaded the fonts
   paintNow();
   if (m === "render" && !f.handReady()) void document.fonts.load('500 64px "Caveat"').then(paintNow, () => {});
 }
@@ -277,9 +278,13 @@ export function withDoodles<S extends Station>(ctx: Ctx, st: S): S {
   let gone = false, rasterAsked = false;
   const ink = (m: Mode) => {
     if (m === "raster") { if (rasterAsked) return; rasterAsked = true; }
-    void whenInk(m, () => {
-      if (gone) return;
-      for (const [k, d] of done) { paint(d.c[m], k, m === "raster"); d.t[m].needsUpdate = true; }
+    void whenInk(m, async () => {
+      for (const [k, d] of done) { // one art per task
+        if (gone) return;
+        paint(d.c[m], k, m === "raster");
+        d.t[m].needsUpdate = true;
+        await breathe();
+      }
       ctx.request();
     });
   };

@@ -100,6 +100,10 @@ export async function run(): Promise<void> {
     try { sessionStorage.setItem("rr-entered", "1"); } catch { /* storage blocked: every load shows the intro */ }
     const pane = keys.find((k) => k.dataset["pick"] === m)?.parentElement ?? root;
     pane.setAttribute("aria-busy", "true");
+    // A paint of its own in this click's frame. The hand-off's first changes are compositor animations at their start
+    // values, which Chrome does not count as the click's paint, so its measured response ran on to the mode switch's
+    // restyle below (about 700 ms on a slow phone picking the other mode). The change itself is invisible.
+    pane.style.opacity = "0.999";
     // The hand-off starts in this click's frame. The mode switch is the heavy part (every mode subscriber redraws in one task),
     // so it runs once that frame has painted, hidden under the sheet, which lifts only after it (and the hero essentials) is done.
     let set = false;
