@@ -72,7 +72,9 @@
 .bd__people dd { margin: 2px 0 0; color: var(--ink-2); overflow-wrap: anywhere; }
 .bd__links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .bd__a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--rule); overflow-wrap: anywhere; }
-@media (hover: hover) { .bd__a:hover { text-decoration-color: var(--signal); } }
+/* Hover and keyboard focus as on the section links (motion.css): red, with a 2 px underline. */
+@media (hover: hover) { .bd__a:hover { color: var(--signal); text-decoration-color: currentColor; text-decoration-thickness: 2px; } }
+.bd__a:focus-visible { color: var(--signal); text-decoration-color: currentColor; text-decoration-thickness: 2px; }
 .bd__a span { color: var(--signal); }
 
 @media (min-width: 900px) {

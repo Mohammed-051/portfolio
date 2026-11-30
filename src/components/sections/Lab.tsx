@@ -19,7 +19,7 @@ export function Lab() {
       <div className="wcard col-span-full grid grid-cols-subgrid">
       <SectionHead label="Lab" />
 
-      <div className="col-span-full mt-12 grid grid-cols-subgrid gap-y-6 lg:mt-20">
+      <div className="col-span-full mt-12 grid grid-cols-subgrid gap-y-6 lg:mt-20 lg:gap-y-8">
         <h2 id="lab-title" className="display col-span-full text-display-l">
           Lab
         </h2>

@@ -110,7 +110,6 @@
      mute layer behind the portrait. */
   :root { --g: clamp(16px, 2vw, 40px); }
   .hero {
-    --fs-0: 0.75rem;
     --fs-1: clamp(0.8125rem, 0.7rem + 0.3vw, 1rem);
     --fs-3: clamp(1.375rem, 1rem + 1.4vw, 2.375rem);
     --pt: calc(var(--nav-h) + 8px);
@@ -148,13 +147,13 @@
 
   .hero__meta, .hero__hint {
     font-family: var(--font-read);
-    font-size: var(--fs-0);
+    font-size: var(--text-meta); /* the one label size, as in every section */
     letter-spacing: 0.06em;
     text-transform: uppercase;
     font-variant-numeric: tabular-nums;
   }
   .hero > .hero__meta { position: absolute; left: var(--g); top: calc(var(--nav-h) + 32px); display: grid; gap: 0; line-height: 1.6; color: var(--ink-2); }
-  @media (max-width: 760px) { .hero > .hero__meta { top: calc(var(--nav-h) + 16px); font-size: 0.625rem; line-height: 1.5; } }
+  @media (max-width: 760px) { .hero > .hero__meta { top: calc(var(--nav-h) + 16px); line-height: 1.5; } }
 
   /* Portrait: the full frame at its own ratio on the axis, every pixel shown (no fade, mask band or clipping parent). */
   .hero > .hero__portrait { position: absolute; inset: 0; pointer-events: none; }
@@ -220,11 +219,11 @@
   /* Work with me: ink with a red hairline. The clip margin keeps its focus ring visible past the rise clip. */
   .hero__cta { overflow-clip-margin: 6px; }
   .hero__cta a { color: var(--ink); text-decoration-color: var(--signal); }
-  .hero > .hero__hint { position: absolute; left: var(--g); bottom: 40px; font-size: 0.6875rem; line-height: 1.5; color: var(--mute); }
+  .hero > .hero__hint { position: absolute; left: var(--g); bottom: 40px; line-height: 1.5; color: var(--mute); }
   @media (max-width: 760px), (max-aspect-ratio: 5/6) {
     .hero__role { position: relative; bottom: auto; width: auto; margin-top: calc(22px - var(--name) * (0.9 - var(--name-ib))); } /* 22px from the ink */
     .hero__facts { font-size: 0.8125rem; line-height: 1.4; }
-    .hero > .hero__hint { position: relative; left: auto; bottom: auto; margin-top: 18px; font-size: 0.625rem; }
+    .hero > .hero__hint { position: relative; left: auto; bottom: auto; margin-top: 18px; }
   }
 
   /* Signature: a giant mute layer behind the portrait, centred on its upper third. z-index -1 in the hero's isolated

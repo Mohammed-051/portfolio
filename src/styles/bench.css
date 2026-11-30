@@ -7,7 +7,7 @@
   border: 1px solid var(--rule);
   color: var(--ink-2);
   font-family: var(--font-read);
-  font-size: var(--text-label);
+  font-size: var(--text-meta);
   font-weight: var(--button-weight);
   letter-spacing: var(--button-track);
   text-transform: uppercase;
@@ -30,7 +30,7 @@
   border: 1px solid var(--rule);
   color: var(--ink-2);
   font-family: var(--font-read);
-  font-size: var(--text-label);
+  font-size: var(--text-meta);
   font-weight: var(--button-weight);
   letter-spacing: var(--button-track);
   text-transform: uppercase;
@@ -69,7 +69,7 @@
   padding-top: 14px;
   border-top: 1px solid var(--signal);
   font-family: var(--xs-mono);
-  font-size: var(--text-label);
+  font-size: var(--text-meta);
   font-variant-numeric: tabular-nums;
 }
 .xs__out dt { color: var(--mute); text-transform: uppercase; letter-spacing: 0.08em; }

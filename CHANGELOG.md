@@ -48,6 +48,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Changed
 
+- One small-label size in every section and the hero, 12 px on phones and 13 px on desktop: the hero's place, coordinates, clock and hint (10 px on phones and 11 to 12 px on desktop before), the Lab Bench tabs and its readout (11 px on phones before) now match every section label. The two extra label-size settings they used are gone.
+- The Lab's heading, lede and Practice/Tools list sit 32 px apart on desktop, the same as the heading and lede in Work and About; they were 24 px.
+- "Work with me" reacts like every other text link: it turns red with a thicker underline on hover and keyboard focus, and presses down when clicked. Links in the hero had been left out of the shared link states. A project board's links do the same now; before, only their underline turned red.
 - The hero leads with what I build: "I build graphics software, embedded hardware and AR applications.", at three quarters of the old heading size so the sentence fits in three lines on desktop and stays clear of the portrait's face in Raster. "Creator & Developer" moves into the facts below it. A "Work with me" link under the facts scrolls to Contact. To stay inside the first-load budget, an unused style for disabled links is gone (nothing on the site is ever disabled).
 - On wide desktop screens the content card grows with the screen, up to 720 px. Before, it stopped at 580 px, so on a 1920 px screen it took about 30% of the width; it now keeps the same balance with the 3D desk as at 1440 px.
 - The Lab shows only its real entries, the Bench and NASA Space Apps. The six placeholder entries are gone from the 3D tray and the no-JS page, and the tray sizes itself to the cards it has, with no empty slots.

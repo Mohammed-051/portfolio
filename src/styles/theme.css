@@ -24,8 +24,6 @@
 
   /* Fluid scale. The wordmark is not here: it is fitted to the measure in app.css. */
   --text-*: initial;
-  --text-label: clamp(0.6875rem, 0.65rem + 0.12vw, 0.8125rem);
-  --text-label--line-height: 1.45;
   --text-ui: 0.8125rem;
   --text-meta: clamp(0.75rem, 0.72rem + 0.1vw, 0.8125rem);
   --text-button: 0.75rem;
