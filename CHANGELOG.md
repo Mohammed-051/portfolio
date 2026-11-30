@@ -17,6 +17,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - A featured project's board adds "Key decisions" (each choice with its reason) and "Result" after "Challenge & Build", for Glitched Server, SMART-LIFE INCLUSION and KrishiNexus OS. The text lives in `src/lib/cases.ts` and loads with the board, so the first load does not grow. A board without this text shows neither section, never a placeholder.
 - Contact says "Open to freelance work and collaborations." above the contact line, on every layout and on the no-JS page. It turns red only while it says "Copied".
 - A case study's board opens with an "At a glance" strip under the title: what it is, my role and the result in one line each, with its links, before any image. The result line is a shortened form of the board's Result section and adds no new facts.
+- Climate Controller's board leads with a 3D render of its circuit board, approved by the owner as the one exception to the project's no-layout rule. The render shows no component values or part numbers, and its traces are only faint. The flat layout drawings, which show all of these, stay off the site. Its three gallery slots are still empty.
 - Each Work entry has a "Read the case study" button ("Open the project" in the archive) that opens its board. Boards used to open only from the 3D cards, so keyboard users, phones before the 3D scene loads and devices that never load it could not reach them. Escape or Back returns focus to the button.
 
 ### Fixed

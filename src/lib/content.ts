@@ -36,7 +36,8 @@ const CREDIT = { when: "Oct 2026", role: "Video Editor", where: "Team ShadowAstr
 
 /* Work: the projects as one list. Unknown fields are left out and render
  * nothing. Counters use WORK.length. Climate Controller: no patent, schematic, layout, pinout, firmware logic
- * or circuit values, by rule. SMART-LIFE: no children, learner data or results, by rule. */
+ * or circuit values, by rule; the one exception, approved by the owner, is the 3D render of the board as its hero image (no
+ * component values or part numbers; the flat layout drawings stay off). SMART-LIFE: no children, learner data or results, by rule. */
 export type WorkId = (typeof WORK_IDS)[number];
 export type WorkLink = { label: string; href: string };
 /** Interface strings of the project board (components/sections/ProjectBoard.tsx), not section copy. */
