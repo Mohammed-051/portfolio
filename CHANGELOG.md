@@ -41,6 +41,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Performance
 
+- The main stylesheet no longer carries six Tailwind utilities nothing uses (`transform`, `shadow`, `ring`, `blur`, `filter`, `outline`) or the 33 `@property` rules they pulled in. Tailwind scans every source file, so ordinary words in code, such as `.filter(` or the "ring" registry key, were read as class names. About 0.6 KB less on the first load, gzipped.
 - The loading screen paints as soon as the stylesheet arrives, about 1 s on a throttled phone instead of about 2.2 s. Its first frame (the doors, "Loading" and the 0 % counter) is what the intro script would draw anyway, so it no longer waits for the main script; only the Sound key stays hidden until the script can read the saved setting. The inline style's hash in the Content-Security-Policy (`vercel.json`) changes with it.
 - While the loading screen covers the page, the hero shader draws only when something changes, not every frame. It still draws once to warm up, but no longer spends about half a second of phone CPU on frames nobody can see.
 - The loading counter no longer checks the device type on every frame (two media queries and a forced layout each time); the answer is worked out once.

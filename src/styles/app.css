@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* Tailwind scans every source file, so plain words in code (".filter(", the "ring" registry key, comments) became
+   utilities nothing uses, and with them about 0.3 KB of @property rules on the first load. No element uses these classes. */
+@source not inline("transform shadow ring blur filter outline");
 @import "./theme.css";
 @import "lenis/dist/lenis.css";
 
