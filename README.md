@@ -25,7 +25,11 @@ npm run lint
 npm run typecheck
 ```
 
-`scripts/` holds the checks CI runs after a build (bundle size, tracked assets, secrets, release placeholders).
+`scripts/` holds the checks CI runs after a build (bundle size, tracked assets, secrets, release placeholders, case-study pages and routes).
+
+## Case-study pages
+
+The four featured projects (`featured` in `src/lib/content.ts`) each get a static page at `/work/<slug>`, written by the `workPages()` plugin in `vite.config.ts` at build time. To change a preview image, replace `public/images/projects/<slug>/og.jpg` (1200x630 JPEG) by hand; it is not generated. The pages carry a shorter pre-paint script that skips the intro, and its hash is listed in the CSP in `vercel.json`.
 
 ## Releases
 
