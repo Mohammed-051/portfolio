@@ -65,6 +65,14 @@ All notable changes to this project are recorded here. The format follows [Keep 
   - On a first visit to dark mode, picking light mode in the intro and then scrolling and tapping through Work, the slowest response (Interaction to Next Paint) went from 640–808 ms to 152–184 ms. On a first visit to light mode it went from 152–160 ms to 136 ms.
   - The slowest single block of main-thread work after the first scroll went from about 3.1–3.5 s to under 0.5 s (4× slower CPU).
   - Paint times and layout shift are unchanged: first paint and Largest Contentful Paint about 2 s on a first visit, Largest Contentful Paint about 1.3 s on a return visit, layout shift under 0.01. The look of the scene is unchanged.
+- Less is downloaded before a look is picked, and nothing on screen changes. Measured with `scripts/measure-perf.mjs` on a local build in headless Chrome (median of 3; phone = 390 × 844, 1.6 Mbit/s, 150 ms latency, 4× slower CPU), not on real devices:
+  - The 3D library and desk model start downloading after the pick, not during the intro. A first desktop visit loads 558 to 604 KB before the pick instead of 854 KB; the desk is ready at about the same time as before.
+  - With reduced motion, nothing 3D downloads until the first scroll, tap or key: 606 KB in total instead of 1297 KB.
+  - A case-study link on a phone no longer downloads the 3D library (812 KB instead of 1037 KB).
+  - The handwriting font, the other look's name font and the phone cover images load after the pick. A phone loads 558 KB before the pick instead of 662 KB.
+- Layout shift: the loading counter keeps a fixed width, and a case-study link sets the desk layout before it jumps to Work. Desktop first visit 0.07 to 0.08 down to 0.000 to 0.008; desktop case-study link 0.158 down to 0 in most runs (one run in five still shows a 0.068 shift).
+- The hero's dot field is built in small steps, and its graphics setup and texture bake run as separate tasks. Main-thread blocking on a phone fell by about 30 % in Render (855 to 586 ms) and 14 % in Raster (757 to 650 ms); on a phone case-study link it fell from 1774 to 643 ms.
+- `scripts/measure-perf.mjs` measures bytes before and after the pick, 3D timing, layout shift sources, long tasks and a new `rr:scene-ready` mark, with no dependency.
 
 ### Changed
 
