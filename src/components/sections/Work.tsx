@@ -1,10 +1,12 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { m } from "motion/react";
 import { HEAD, WORK, type WorkItem } from "../../lib/content";
-import { UI } from "../../lib/site";
+import { SITE, UI } from "../../lib/site";
 import { guardCreateAsync } from "../../rr/guard.ts";
 import { registry, type HandleOf } from "../../rr/registry.ts";
 import { mod } from "../../rr/ringMath.ts";
+import { pathOf, slugOf, titleOf } from "../../rr/route.ts";
+import { goTo } from "../../rr/scroll.ts";
 import { store, useRRStore } from "../../rr/store.ts";
 import { mountWorld } from "../../world/index.ts";
 import { Lede, Rise, SectionHead } from "./parts";
@@ -21,6 +23,9 @@ const ProjectBoard = lazy(() => import("./ProjectBoard"));
  * from the case-study button or card link, which needs no 3D. Archive rows only fold their details inline. */
 const FEAT = WORK.filter((w) => w.featured), ARCH = WORK.filter((w) => !w.featured);
 const N = FEAT.length; // featured lead WORK, so a ring index is also the WORK index
+const IDS = FEAT.map((w) => w.id);
+interface Board { k: number; i: number; opener: HTMLElement | null; pushed: boolean } // k: a new board remounts; pushed: the URL entry is ours, so a close goes Back
+let seq = 0;
 const F = UI.work.fields;
 const Sep = () => <span className="sr-only">, </span>;
 
@@ -235,26 +240,78 @@ export function Work() {
   const wide = useSyncExternalStore(subWide, isWide, () => true);
   const stage = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLOListElement>(null);
-  const [board, setBoard] = useState<{ i: number; opener: HTMLElement | null } | null>(null);
+  const [board, setBoard] = useState<Board | null>(null);
+  const cur = useRef<Board | null>(null); // the board now (open or closing) until it unmounts; the one gate for every open
+  const toWork = useRef(false);
+  const booted = useRRStore((s) => s.booted);
+  const cold = useRef(true);
   const reveal = useReveal();
   useRing(stage, pin);
   useWorld(stage);
   const live = useAnnounce(pin, front);
 
-  const close = useCallback(() => setBoard(null), []);
+  /** Opens a board. "push": from the page, one history entry. "pop": the URL already names it (Forward, reconcile). "cold": a static page load. */
+  const open = useCallback((i: number, opener: HTMLElement | null, how: "push" | "pop" | "cold") => {
+    const w = FEAT[i];
+    if (!w || cur.current) return; // one board at a time; an open during the close animation waits for close()
+    if (how === "push") history.pushState(null, "", pathOf(w.id));
+    document.title = titleOf(w.title, SITE.name);
+    setBoard(cur.current = { k: ++seq, i, opener, pushed: how !== "cold" });
+  }, []);
+  const close = useCallback(() => {
+    const was = cur.current;
+    cur.current = null;
+    toWork.current = was?.pushed === false; // a cold board has no entry to go back to: land on Work
+    setBoard(null);
+    const s = slugOf(location.pathname, IDS); // reconcile: Forward during the exit
+    if (s) open(IDS.indexOf(s), null, "pop");
+  }, [open]);
+  const step = useCallback((d: 1 | -1) => {
+    const c = cur.current;
+    if (!c) return;
+    const i = mod(c.i + d, N), w = FEAT[i]!;
+    history.replaceState(null, "", pathOf(w.id));
+    document.title = titleOf(w.title, SITE.name);
+    setBoard(cur.current = { ...c, i });
+  }, []);
+  useEffect(() => { if (!board && toWork.current) { toWork.current = false;
+    // goTo ends on the section itself, which would ring the whole panel after Escape: hand focus to the active row.
+    void goTo("work").then(() => document.querySelector<HTMLElement>(".wk__row button[aria-expanded='true']")?.focus({ preventScroll: true }));
+  } }, [board]);
+
   // A click or tap on a 3D card (world/work.ts, after its camera glide) asks for that project's board. Featured only.
   useEffect(() => {
     const on = (e: Event) => {
-      const i = (e as CustomEvent<number>).detail;
       const a = document.activeElement;
-      if (FEAT[i]) setBoard((b) => b ?? { i, opener: a instanceof HTMLElement && a !== document.body ? a : null });
+      open((e as CustomEvent<number>).detail, a instanceof HTMLElement && a !== document.body ? a : null, "push");
     };
     window.addEventListener("rr:project", on);
     return () => window.removeEventListener("rr:project", on);
-  }, []);
+  }, [open]);
+
+  // Back and Forward (and a bfcache restore) make the board match the URL. A close goes through ProjectBoard's one exit path.
+  useEffect(() => {
+    const sync = () => {
+      const s = slugOf(location.pathname, IDS), i = s ? IDS.indexOf(s) : -1, c = cur.current;
+      if (!c) { if (i >= 0) open(i, null, "pop"); }
+      else if (i < 0) window.dispatchEvent(new CustomEvent("rr:board-close"));
+    };
+    const show = (e: PageTransitionEvent) => { if (e.persisted) sync(); };
+    window.addEventListener("popstate", sync);
+    window.addEventListener("pageshow", show);
+    return () => { window.removeEventListener("popstate", sync); window.removeEventListener("pageshow", show); };
+  }, [open]);
+
+  // A static /work/<slug> page: once the site has booted (the veil is off), open that board without a click.
+  useEffect(() => {
+    if (!booted || !cold.current) return;
+    cold.current = false;
+    const s = slugOf(location.pathname, IDS);
+    if (s) open(IDS.indexOf(s), null, "cold");
+  }, [booted, open]);
 
   const detail = (w: WorkItem, i: number) => (
-    <Detail key={w.id} w={w} id={`plate-${w.id}`} hidden={pin && i !== front} pin={pin} onOpen={(el) => setBoard((b) => b ?? { i, opener: el })} />
+    <Detail key={w.id} w={w} id={`plate-${w.id}`} hidden={pin && i !== front} pin={pin} onOpen={(el) => open(i, el, "push")} />
   );
 
   return (
@@ -326,7 +383,7 @@ export function Work() {
       </div>
       {board && (
         <Suspense fallback={null}>
-          <ProjectBoard w={FEAT[board.i]!} opener={board.opener} onClose={close} />
+          <ProjectBoard key={board.k} w={FEAT[board.i]!} i={board.i} total={N} pushed={board.pushed} opener={board.opener} onClose={close} onStep={step} />
         </Suspense>
       )}
     </>

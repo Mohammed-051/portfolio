@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BOARD, type WorkItem } from "../../lib/content";
 import { CASE, CASES } from "../../lib/cases";
+import { SITE, UI } from "../../lib/site";
 import { useReducedMotion } from "../../motion/config";
 import { registry } from "../../rr/registry.ts";
 import "../../styles/board.css";
 
+const HOME = `${SITE.name} · ${SITE.brand}`; // the home page title (index.html)
 const FOCUSABLE = "a[href], button:not([disabled]), [tabindex]:not([tabindex='-1'])";
 
 /** One image slot. The <img> renders only if its file existed at build time (__PROJECT_IMAGES__, from vite.config.ts); otherwise,
@@ -40,18 +42,32 @@ const Todo = ({ text = BOARD.none }: { text?: string }) => <p className="bd__tod
  *  150, not <dialog>.showModal(): the custom cursor sits above it. It locks page scroll (CSS and Lenis), makes #root
  *  inert, traps Tab, closes on Back and Escape, and gives focus and the exact scroll position back. The window events
  *  "rr:project-close" and html[data-board] tell the world to glide the camera back. */
-export default function ProjectBoard({ w, opener, onClose }: { w: WorkItem; opener: HTMLElement | null; onClose: () => void }) {
+export default function ProjectBoard({ w, i, total, pushed, opener, onClose, onStep }: {
+  w: WorkItem; i: number; total: number; pushed: boolean; opener: HTMLElement | null; onClose: () => void; onStep: (d: 1 | -1) => void;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const still = useReducedMotion();
   const [out, setOut] = useState(false);
   const closing = useRef(false);
 
+  const leaving = useRef(false); // a history.back() is on its way; its popstate comes back through request
+
+  /** The one exit path: the title goes home, the camera glides back, the exit animation runs, then onClose unmounts the board. */
   const request = useCallback(() => {
     if (closing.current) return;
     closing.current = true;
+    document.title = HOME;
     window.dispatchEvent(new CustomEvent("rr:project-close"));
     setOut(true);
   }, []);
+
+  /** Button and Escape. A pushed board goes Back (no dead entry; popstate closes it via "rr:board-close"); a cold one replaces its URL with "/". */
+  const exit = useCallback(() => {
+    if (closing.current || leaving.current) return;
+    if (pushed) { leaving.current = true; history.back(); return; }
+    history.replaceState(null, "", "/");
+    request();
+  }, [pushed, request]);
 
   // The exit animation ends in animationend; the timer covers a browser that never fires it.
   useEffect(() => {
@@ -70,9 +86,9 @@ export default function ProjectBoard({ w, opener, onClose }: { w: WorkItem; open
     root?.setAttribute("inert", "");
     registry.get("scroll")?.stop();
     const el = box.current!;
-    el.querySelector<HTMLElement>(".bd__back")?.focus({ preventScroll: true });
+    el.querySelector<HTMLElement>(".bd__close")?.focus({ preventScroll: true });
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); request(); return; }
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); exit(); return; }
       if (e.key !== "Tab") return;
       const f = [...el.querySelectorAll<HTMLElement>(FOCUSABLE)];
       if (!f.length) return;
@@ -81,8 +97,10 @@ export default function ProjectBoard({ w, opener, onClose }: { w: WorkItem; open
       else if (!e.shiftKey && (now === last || !el.contains(now))) { e.preventDefault(); first.focus(); }
     };
     document.addEventListener("keydown", key, true);
+    window.addEventListener("rr:board-close", request);
     return () => {
       document.removeEventListener("keydown", key, true);
+      window.removeEventListener("rr:board-close", request);
       html.style.overflow = was;
       delete html.dataset.board;
       root?.removeAttribute("inert");
@@ -92,7 +110,18 @@ export default function ProjectBoard({ w, opener, onClose }: { w: WorkItem; open
       const back = opener?.isConnected ? opener : document.querySelector<HTMLElement>(".wk__row button[aria-expanded='true']");
       back?.focus({ preventScroll: true });
     };
-  }, [request, opener]);
+  }, [request, exit, opener]);
+
+  // A step: the paper starts at the top; the board's own polite region says which project it is (Work's region sits in the inert root).
+  const [say, setSay] = useState("");
+  const first = useRef(true);
+  useEffect(() => {
+    box.current!.scrollTop = 0;
+    if (first.current) { first.current = false; return; }
+    const t = window.setTimeout(() => setSay(`Project ${i + 1} of ${total}: ${w.title}`), 250);
+    return () => clearTimeout(t);
+  }, [i, total, w.title]);
+  const go = (d: 1 | -1) => { if (!closing.current) onStep(d); };
 
   const status = [w.year, w.status].filter(Boolean).join(" / ");
   const links = [...(w.repo ? [{ label: BOARD.repo, href: w.repo }] : []), ...w.links];
@@ -120,11 +149,19 @@ export default function ProjectBoard({ w, opener, onClose }: { w: WorkItem; open
       data-still={still ? "" : undefined}
       onAnimationEnd={(e) => { if (out && e.target === e.currentTarget) onClose(); }}
     >
-      <div ref={box} className="bd__paper" role="dialog" aria-modal="true" aria-labelledby="bd-title" data-lenis-prevent>
+      <div ref={box} className="bd__paper" role="dialog" aria-modal="true" aria-labelledby="bd-title" aria-describedby="bd-pos" data-lenis-prevent>
         <header className="bd__head">
-          <p className="bd__idx meta">{w.n}</p>
-          <button type="button" className="bd__back meta" onClick={request}>
-            <span aria-hidden="true">&larr;</span> {BOARD.back}
+          <p id="bd-pos" className="bd__idx meta">{w.n}, {i + 1} of {total}</p>
+          <div className="bd__step">
+            <button type="button" className="bd__back meta" aria-label={UI.work.prev} onClick={() => go(-1)}>
+              <span aria-hidden="true">&larr;</span> Prev
+            </button>
+            <button type="button" className="bd__back meta" aria-label={UI.work.next} onClick={() => go(1)}>
+              Next <span aria-hidden="true">&rarr;</span>
+            </button>
+          </div>
+          <button type="button" className="bd__back bd__close meta" onClick={exit}>
+            {BOARD.back} <span aria-hidden="true">&times;</span>
           </button>
         </header>
         <div className="bd__wrap">
@@ -156,7 +193,7 @@ export default function ProjectBoard({ w, opener, onClose }: { w: WorkItem; open
             </section>
           )}
 
-          <Slot hero src={w.images.hero} ratio="16:9" alt={`${w.title}, hero`} />
+          <Slot key={w.images.hero} hero src={w.images.hero} ratio="16:9" alt={`${w.title}, hero`} />
           <div className="bd__gal">
             {w.images.gallery.map((src, i) => <Slot key={src} src={src} ratio="4:3" alt={`${w.title}, image ${i + 1}`} />)}
           </div>
@@ -195,6 +232,7 @@ export default function ProjectBoard({ w, opener, onClose }: { w: WorkItem; open
             </section>
           </footer>
         </div>
+        <p className="sr-only" aria-live="polite">{say}</p>
       </div>
     </div>,
     document.body,

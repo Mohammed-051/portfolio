@@ -151,6 +151,9 @@ export async function create(o: { signal: AbortSignal; registry: Registry }): Pr
   const cold = decodeURIComponent(location.hash.slice(1));
   if (cold && resolveTarget(cold))
     void o.registry.whenReady("refresh", signal).then(() => goTo(cold, { immediate: true }), () => {});
+  // Cold /work/<slug> (a static page): put Work under the nav; the lazy Work code validates the slug and opens the board.
+  else if (location.pathname.startsWith("/work/"))
+    void o.registry.whenReady("refresh", signal).then(() => goTo("work", { immediate: true }), () => {});
 
   // Reload in the same tab: the browser's own restore clamps to the page height it sees at load (pins and the world lay out
   // later), so put the saved place back once refresh exists. A new tab's intro pins restoration to manual, so this skips.

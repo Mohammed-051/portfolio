@@ -43,7 +43,7 @@ export type WorkId = (typeof WORK_IDS)[number];
 export type WorkLink = { label: string; href: string };
 /** Interface strings of the project board (components/sections/ProjectBoard.tsx), not section copy. */
 export const BOARD = {
-  back: "Back", dialog: "Project board", overview: "Overview", build: "Challenge & Build", highlights: "Highlights",
+  back: "Close", dialog: "Project board", overview: "Overview", build: "Challenge & Build", highlights: "Highlights",
   stack: "Stack", people: "Role / Credits", links: "Repository / Live", role: "Role", credit: "Credit",
   none: "Details to come.", noLinks: "No public link yet.", repo: "Repository",
 };

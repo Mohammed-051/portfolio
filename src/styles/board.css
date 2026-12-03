@@ -21,6 +21,13 @@
 @media (hover: hover) { .bd__back:hover span { color: var(--signal); translate: -3px 0; } }
 .bd__back:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .bd__back:active { translate: 0 1px; }
+/* Previous/next sit between the position line and Back; the row wraps on a phone. */
+.bd__head { flex-wrap: wrap; }
+.bd__idx { margin-right: auto; }
+.bd__step { display: flex; gap: 8px; }
+.bd__back { min-width: 44px; justify-content: center; }
+:root[data-mode="raster"] .bd__back, :root[data-mode="raster"] .bd__back span { transition: none; }
+@media (prefers-reduced-motion: reduce) { .bd__back, .bd__back span { transition: none; } }
 
 .bd__wrap { box-sizing: border-box; width: min(100%, 1180px); margin: 0 auto; padding: clamp(24px, 5vw, 56px) max(16px, var(--grid-margin, 24px)) clamp(48px, 8vw, 96px); display: flex; flex-direction: column; gap: clamp(24px, 3vw, 40px); }
 .bd__title-row { display: flex; flex-direction: column; gap: 12px; }
