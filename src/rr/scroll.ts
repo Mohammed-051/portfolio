@@ -43,7 +43,10 @@ export async function goTo(id: string, o: { immediate?: boolean } = {}): Promise
     const pin = store.get().layout === "pin";
     // In pin layout the ring adds the pin distance below Work when it goes live, so wait for it before aiming anywhere.
     const ring = pin && t.section ? await registry.whenReady("ring", AbortSignal.timeout(1200)).catch(() => undefined) : undefined;
-    if (PLATE_IDS.has(id) && pin) {
+    // shortcut: the four featured lead WORK_IDS (a literal 4); archive rows have no ring slot, they open their fold and are scrolled to. Upgrade to FEATURED_IDS with the routes.
+    const arch = PLATE_LIST.indexOf(id) > 3;
+    if (arch) dispatchEvent(new CustomEvent("rr:archive", { detail: id }));
+    if (PLATE_IDS.has(id) && pin && !arch) {
       if (ring) ring.goTo(PLATE_LIST.indexOf(id), { immediate });
       else await scrollToEl(document.getElementById("work"), immediate);
     } else {

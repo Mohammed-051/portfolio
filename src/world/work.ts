@@ -20,8 +20,6 @@ const DESK = WORK.filter((w) => w.featured), N = DESK.length, TAU = Math.PI * 2,
 if (import.meta.env.DEV && !DESK.every((w, i) => WORK[i] === w)) console.warn("work.ts: featured projects must lead WORK");
 const PW = 1.6, PH = 1, PT = 0.022; // plate, world units (1.6:1 like the preview)
 const R = PH / (2 * Math.tan(Math.PI / N)) + 0.16; // drum apothem: an open polygon, a clear gap between plate edges
-// Pin layout, until Work.tsx sizes its ring to the desk: the ring still has WORK.length rows. Rows past the last plate hold the drum on it.
-const row = (o: number) => Math.min(mod(o, WORK.length), N - 1);
 // The front plate dominates: off-front plates sink toward the axle and shrink, so the neighbours read as a receding stack.
 const SINK = 0.34, SHRINK = 0.14;
 const C = new Vector3(0, 0, 1.12); // axle centre above the table
@@ -343,7 +341,7 @@ export async function createWorkStation(ctx: Ctx, stage: HTMLElement): Promise<S
 
     // Drum offset: the ring in the pin layout, manual turns in the stack.
     let o: number;
-    if (pin()) { const r = registry.get("ring"); o = row(r ? r.offset() : store.get().workFront); }
+    if (pin()) { const r = registry.get("ring"); o = mod(r ? r.offset() : store.get().workFront, N); }
     else o = S.manual;
     if (ctx.stepped) o = Math.round(o * 4) / 4;
     const act = mod(Math.round(o), N);

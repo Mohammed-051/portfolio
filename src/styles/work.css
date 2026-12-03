@@ -17,37 +17,25 @@
 /* The way into the board without the 3D cards: under the line, an underlined key with an arrow, in ink with a red rule. */
 .wk__open { display: inline-block; align-self: flex-start; min-height: 44px; margin-block: -8px; padding: 0; line-height: 44px; cursor: pointer; color: var(--ink); text-decoration-color: var(--signal); }
 .wk__open::after { content: "\a0\2192" / ""; }
-/* Phones fold each project to its row and line; the toggle opens the plate, facts and link (Work.tsx Detail). */
-.wk__tog { display: none; }
-@media (max-width: 760px) {
-  .wk__tog { display: inline-block; align-self: flex-start; min-height: 44px; margin-block: -8px; padding: 0; line-height: 44px; cursor: pointer; text-decoration-color: currentColor; }
-  .wk__tog::after { content: "\a0+" / ""; } /* inline, so the underline runs on under the sign */
-  .wk__tog[aria-expanded="true"]::after { content: "\a0\2212" / ""; }
-  .wk__detail:not([data-open]) { padding-bottom: 20px; }
-  .wk__detail :is(.wk__media, .wk__facts, .wk__repo) { order: 1; } /* opened, the plate comes after the toggle */
-  .wk__detail:not([data-open]) :is(.wk__media, .wk__facts, .wk__repo) { display: none; }
-}
-/* The archive: the projects after the four case studies, under one label (Work.tsx), as shorter rows. In the stack layout
-   each folds to its row and line at every width, as every project does on phones above, so the list stays short. */
-.wk__group { padding: 40px 0 12px; border-top: 1px solid var(--rule); color: var(--mute); }
-.wk__item:not([data-archive]) .wk__title { font-size: var(--text-lead); line-height: var(--text-lead--line-height); }
-.wk__item[data-archive] .wk__row { padding: 2px 0; } /* the 44 px tap height is the row */
-.wk__item[data-archive] .wk__title { font-size: var(--text-body); }
-.wk__item[data-archive] .wk__kind { display: none; } /* a title-only index; the kind is in the facts and on the board */
-.wk__item[data-archive] .wk__tog { display: inline-block; align-self: flex-start; min-height: 44px; margin-block: -8px; padding: 0; line-height: 44px; cursor: pointer; text-decoration-color: currentColor; }
-.wk__item[data-archive] .wk__tog::after { content: "\a0+" / ""; }
-.wk__item[data-archive] .wk__tog[aria-expanded="true"]::after { content: "\a0\2212" / ""; }
-.wk__item[data-archive] .wk__detail:not([data-open]) { padding-bottom: 20px; }
-.wk__item[data-archive] .wk__detail :is(.wk__media, .wk__facts, .wk__repo) { order: 1; }
-.wk__item[data-archive] .wk__detail:not([data-open]) :is(.wk__media, .wk__facts, .wk__repo) { display: none; }
-.wk__media { position: relative; margin: 0; aspect-ratio: var(--tile-ratio); max-width: 560px; background: var(--panel); }
-.wk__media canvas { display: block; width: 100%; height: 100%; }
-.wk__media:not(:has(canvas)) { border: 1px solid var(--rule); background: none; }
-/* Stack: the generated plate's note sits under the plate, never over its wordmark. */
-.wk__media:has(canvas):not(.wk__stage *) { aspect-ratio: auto; background: none; }
-.wk__media:not(.wk__stage *) canvas { height: auto; aspect-ratio: var(--tile-ratio); background: var(--panel); }
-/* Red is live state only: the always-open stack plates have none, so rr/plates.ts draws its accent in grey (it reads this token). */
-.wk__media:not(.wk__stage *) canvas { --stage-signal: var(--mute); }
+/* The archive: the projects after the four case studies, under one label (Work.tsx), as text rows. Each folds to its row;
+   the toggle opens the overview, facts and link (Work.tsx Archive). */
+.wk__tog { display: inline-block; align-self: flex-start; min-height: 44px; margin-block: -8px; padding: 0; line-height: 44px; cursor: pointer; text-decoration-color: currentColor; }
+.wk__tog::after { content: "\a0+" / ""; } /* inline, so the underline runs on under the sign */
+.wk__tog[aria-expanded="true"]::after { content: "\a0\2212" / ""; }
+.wk__fold { display: flex; flex-direction: column; gap: 12px; }
+.wk__fold[hidden] { display: none; }
+.wk__group { margin: 0; padding: 40px 0 12px; border-top: 1px solid var(--rule); color: var(--mute); }
+.wk--feat .wk__title { font-size: var(--text-lead); line-height: var(--text-lead--line-height); }
+.wk--arch .wk__row { padding: 2px 0; } /* the 44 px tap height is the toggle under it */
+.wk--arch .wk__title { font-size: var(--text-body); }
+.wk--arch .wk__detail { padding-bottom: 20px; }
+/* Stack: a featured project is a cover card, one real link to its address (Work.tsx Detail). */
+.wk__card { display: flex; flex-direction: column; gap: 4px; align-self: flex-start; width: 100%; max-width: 560px; color: var(--ink); text-decoration: none; }
+.wk__card img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: var(--panel); border: 1px solid var(--rule); }
+.wk__cta { display: inline-flex; align-items: center; align-self: flex-start; min-height: 44px; text-decoration: underline; text-decoration-color: var(--signal); }
+.wk__cta::after { content: "\a0\2192" / ""; }
+.wk__card:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+:root[data-mode="raster"] .wk__card:focus-visible { outline-style: dotted; }
 .wk__line { margin: 0; max-width: 60ch; }
 .wk__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; margin: 0; }
 .wk__facts dt { color: var(--mute); }
@@ -74,20 +62,21 @@
 /* The index is a plain list, front row marked: the drum itself is the 3D stack. */
 .wk__stage .wk { margin-top: 16px; }
 .wk__stage .wk__item { border-top: 1px solid var(--rule); }
-.wk__stage .wk__row { opacity: 0.56; transition: opacity var(--duration-fast), color var(--duration-fast); }
-.wk__stage [data-active] .wk__row { opacity: 1; }
+.wk__stage .wk--arch { margin-top: 0; }
+.wk__stage .wk--feat .wk__row { opacity: 0.56; transition: opacity var(--duration-fast), color var(--duration-fast); }
+.wk__stage .wk--feat [data-active] .wk__row { opacity: 1; }
 .wk__row > button { transition: translate 80ms; }
 /* The front project’s detail under the index: all six share one grid cell, so the sheet is as tall as the tallest. */
 .wk__stage .wk__details { display: grid; margin-top: 24px; }
-.wk__stage .wk__detail, .wk__stage .wk__detail[hidden] { grid-area: 1 / 1; display: flex; padding-bottom: 0; }
-.wk__stage .wk__detail[hidden] { visibility: hidden; }
+.wk__details .wk__detail, .wk__details .wk__detail[hidden] { grid-area: 1 / 1; display: flex; padding-bottom: 0; }
+.wk__details .wk__detail[hidden] { visibility: hidden; }
 .wk__stage :is(.wk__full, .wk__pre) { display: none; } /* already the front row above */
 .wk__stage .wk__facts { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .wk__stage .wk__facts > div { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 12px; }
 
-/* Raster: no partial opacity, inactive rows in --mute, no transitions. */
-:root[data-mode="raster"] .wk__stage .wk__row { opacity: 1; color: var(--mute); transition: none; }
-:root[data-mode="raster"] .wk__stage [data-active] .wk__row { color: var(--ink); }
+/* Raster: no partial opacity, inactive rows in --mute, no transitions. The archive rows are never dimmed. */
+:root[data-mode="raster"] .wk__stage .wk--feat .wk__row { opacity: 1; color: var(--mute); transition: none; }
+:root[data-mode="raster"] .wk__stage .wk--feat [data-active] .wk__row { color: var(--ink); }
 /* ---- The paper world (src/world) ----
    One fixed canvas behind the page from the top of Work to the top of Contact (core.ts clips it there). With the world
    on, Work, About and Lab become paper cards over a dark table: a column on the left from 900 px, full width below it
@@ -159,8 +148,7 @@
      (in Raster a dashed rule with red end squares): the panel edge is the seam here. */
   :root:is(.has-world, .world-wait) :is(#about, #lab)::before, :root:is(.has-world, .world-wait) :is(#about, #lab)::after { display: none; }
 
-  @media (max-height: 820px) { :root:is(.has-world, .world-wait) .wk__stage .wk__repo { display: none; } } /* short screens: the repo link lives on the board */
-  :root:is(.has-world, .world-wait) .wk__stage .wk__media { display: none; } /* the 3D stack is the picture */
+  @media (max-height: 820px) { :root:is(.has-world, .world-wait) .wk__details .wk__repo { display: none; } } /* short screens: the repo link lives on the board */
   /* The table right of the card turns the drum like the grip. */
   :root:is(.has-world, .world-wait) .wk__hit {
     display: block; position: absolute; top: 0; bottom: 0; left: calc(100% + 64px);
@@ -176,15 +164,16 @@
 }
 
 @media (max-width: 899px) {
-  /* Heads sit on the table in light ink; each station gets a window; the rest is the card. */
-  :root:is(.has-world, .world-wait) :is(#work, #about, #lab) {
+  /* About and Lab: heads sit on the table in light ink, each with a window. Work has no window on phones: it is the paper sheet (the card rule above), dark ink. */
+  :root:is(.has-world, .world-wait) :is(#about, #lab) {
     --color-bone-100: #ebe7dd; --color-bone-300: #b8b3a7; --color-bone-500: #8c877c; --color-ink-800: #2c2a26;
-    background: none; color: #ebe7dd;
+    color: #ebe7dd;
   }
+  :root:is(.has-world, .world-wait) :is(#work, #about, #lab) { background: none; }
+  :root:is(.has-world, .world-wait)[data-mode="raster"] #work .wk__sheet { outline: 1px solid var(--rule); outline-offset: -1px; }
   /* Before the canvas exists the light heads still need the table under them. */
   :root.world-wait :is(#work, #about, #lab) { background: var(--table); }
   :root:is(.has-world, .world-wait) :is(#about, #lab) .world-slot { display: block; height: var(--wslot); margin-top: 24px; }
-  :root:is(.has-world, .world-wait) .wk__world { display: block; position: relative; width: 100%; height: var(--wslot); margin-bottom: 24px; touch-action: pan-y; cursor: grab; }
   /* Bottom clearance: the fixed Motion and Mode controls (about 72 px with their inset) never cover the card's end. */
   :root:is(.has-world, .world-wait) #work { padding-top: 12vh; }
   :root:is(.has-world, .world-wait) #work .wk__sheet { padding: 8px 20px 96px; }
