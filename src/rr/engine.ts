@@ -2,6 +2,7 @@ import * as canvasBudget from "./canvasBudget.ts";
 import { addTicker, loadGsap, token } from "./refresh.ts";
 import type { Handle } from "./registry.ts";
 import type { RRStore } from "./store.ts";
+import { yieldTask } from "./yield.ts";
 
 export interface ModeTokens { paper: string; ink: string; signal: string; rule: string; mute: string }
 /** Shader inputs Hero drives. mx, my are viewport (client) px; Engine converts them to the host canvas.
@@ -365,6 +366,7 @@ export async function create(o: { signal: AbortSignal; host: HTMLElement; lines:
     return { ok: false, u, resize: noop, setColors: noop, buildTexture: noop, invalidate: noop, destroy: noop };
   }
   resize();
+  await yieldTask(); // GL init ends its task here; the texture bake is the next
   await nameReady(o.lines[0]); // the active mode's face, so the texture never bakes the fallback
   buildTexture(...args);
   // Not awaited: the wordmark never waits on the portrait. On failure the DOM portrait stays (no .por-ok).

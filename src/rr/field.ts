@@ -1,5 +1,6 @@
 import { rgb, type ModeTokens } from "./engine.ts";
 import { token } from "./refresh.ts";
+import { yieldTask } from "./yield.ts";
 
 /**
  * Living portrait layer, drawn by Engine between the base portrait and the name.
@@ -212,9 +213,9 @@ export function create(gl: WebGLRenderingContext, img: HTMLImageElement, onReady
     Dp = D;
   }
 
-  function build() {
+  async function build() { // sliced with yieldTask so no slice is a long task; `ready` flips only at the end
     if (dead) return;
-    const c = document.createElement("canvas"); // transient: released below in the same task
+    const c = document.createElement("canvas"); // transient: released below in the same slice
     c.width = PW; c.height = PH;
     const x2 = c.getContext("2d", { willReadFrequently: true });
     if (!x2) return;
@@ -224,17 +225,25 @@ export function create(gl: WebGLRenderingContext, img: HTMLImageElement, onReady
     const R = new Float32Array(PW * PH), A = new Float32Array(PW * PH), B = new Float32Array(PW * PH);
     for (let i = 0; i < PW * PH; i++) { R[i] = px[i * 4]! / 255; B[i] = px[i * 4 + 2]! / 255; A[i] = px[i * 4 + 3]! / 255; }
     qR = sat(R); qA = sat(A); qB = sat(B);
+    await yieldTask();
+    if (dead) return;
     // Render field: matte edge-replicated into a grid padded by PAD, so outer bands are not cut at the portrait box.
     const on = new Uint8Array(GW * GH);
     for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) on[y * GW + x] = A[Math.min(PH - 1, Math.max(0, y - PAD)) * PW + Math.min(PW - 1, Math.max(0, x - PAD))]! > 0.5 ? 1 : 0;
-    const dOut = chamfer(on, GW, GH), dIn = chamfer(on.map((v) => 1 - v), GW, GH);
+    const dOut = chamfer(on, GW, GH);
+    await yieldTask();
+    if (dead) return;
+    const dIn = chamfer(on.map((v) => 1 - v), GW, GH);
     sd = dOut.map((v, i) => v - dIn[i]!);
     for (let y = 0; y < PH * 0.72; y++) for (let x = 0; x < PW; x++) if (Math.abs(sd[(y + PAD) * GW + x + PAD]!) < 1.5) rim.push(x + 0.5, y + 0.5); // head and both shoulder caps
     console.assert(rim.length > 0 && Math.abs(sd[((FY | 0) + PAD) * GW + (FX | 0) + PAD]!) > 0, "[rr] field: matte has no rim or face is outside it");
     // Pre-run about 3 s of tracing (pens start staggered) so the first frame is not empty; reduced motion keeps this state still.
     cfg(innerWidth < 900 ? innerWidth / PW : innerWidth * 0.62 / PW);
     for (let i = 0; i < NP; i++) { P.ph[i] = 2; P.tm[i] = Math.random() * 1.5; }
-    for (let s = 0; s < 90; s++) trace(s / 30, 1 / 30);
+    for (let s = 0; s < 90; s++) {
+      trace(s / 30, 1 / 30);
+      if (s % 30 === 29 && s < 89) { await yieldTask(); if (dead) return; }
+    }
     let dr = 0, ok = true;
     for (let i = 0; i < NP; i++) if (P.ph[i] === 0) { dr++; if (Math.abs(fF(P.x[i]!, P.y[i]!) - P.j[i]! * D) > 1) ok = false; }
     console.assert(dr > 0 && ok, "[rr] field: after the pre-run no pen is drawing, or a drawing pen is off its contour");
