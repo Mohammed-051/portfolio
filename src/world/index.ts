@@ -173,7 +173,7 @@ export function mountWorld(stage: HTMLElement): () => void {
       void w.warm().then((ok) => {
         if (world !== w) return;
         warmDone(ok);
-        if (ok) dispatchEvent(new CustomEvent("rr:world-warm"));
+        if (ok) { performance.mark("rr:scene-ready"); dispatchEvent(new CustomEvent("rr:world-warm")); }
       });
     } catch (err) {
       if (import.meta.env.DEV) console.warn("[world] off:", err);
