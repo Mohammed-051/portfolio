@@ -4,7 +4,7 @@
  *  The choice is the start gesture: it stores the mode, sets html[data-rr-gesture] and fires `rr:gesture` on window
  *  (detail { mode }) for the sound module; the sound key writes store.sound (persisted as "rr-sound") and fires
  *  `rr:sound` (detail { on }). Done = html.rr-intro removed, which rr/boot.ts waits for before `booted`. */
-import { onProgress, progress, start, startTail, TIMEOUT } from "../motion/preloader.ts";
+import { onProgress, progress, settle, start, startTail, TIMEOUT } from "../motion/preloader.ts";
 import { heroReady, readyFrac } from "../rr/ready.ts";
 import { registry } from "../rr/registry.ts";
 import { store, type Mode } from "../rr/store.ts";
@@ -21,6 +21,7 @@ export async function run(): Promise<void> {
   const finish = () => {
     ac.abort();
     startTail(); // three and the first desk model: nothing 3D is requested before the pick
+    settle(); // idle: Caveat and the other look's set
     app?.removeAttribute("inert");
     root?.remove();
     html.classList.remove("rr-intro", "rr-intro-out", "rr-intro-live");
@@ -112,7 +113,7 @@ export async function run(): Promise<void> {
       requestAnimationFrame(() => setTimeout(go));
       setTimeout(go, 250); // a hidden tab never gets a frame
     });
-    void handoff(root, pane, m, calm, Promise.all([switched, Promise.race([ess[m], deadline])]), hr).catch(() => {}).then(finish); // essentials only; finish() starts the tail
+    void handoff(root, pane, m, calm, Promise.all([switched, Promise.race([ess.load(m), deadline])]), hr).catch(() => {}).then(finish); // essentials only; finish() starts the tail
   };
   // One pick path for the whole pane: a key (mouse or keyboard) picks its mode, anywhere else on a live pane picks the
   // side the pointer is on, the same split that makes that side dominant. The top bar and the sound key never pick.
@@ -124,8 +125,9 @@ export async function run(): Promise<void> {
     if (t.closest(".intro__pane:not([inert])") && e.clientY > (top?.getBoundingClientRect().bottom ?? 0)) void pick(side(e));
   }, { signal: ac.signal });
   // A key keeps its own side: the dominant pane's key can sit past the centre line, and must not slide out from under the pointer.
-  root.addEventListener("pointermove", (e) => { if (root.dataset["ph"] === "sel") root.dataset["side"] = (e.target as Element).closest<HTMLElement>("[data-pick]")?.dataset["pick"] ?? side(e); }, { signal: ac.signal });
-  root.addEventListener("focusin", (e) => { if ((e.target as Element).matches(":focus-visible")) delete root.dataset["side"]; }, { signal: ac.signal }); // keyboard focus takes over the sizing
+  // Intent: the look under the pointer or focus starts its set (idempotent), so the pick rarely waits for it.
+  root.addEventListener("pointermove", (e) => { if (root.dataset["ph"] === "sel") { const s = root.dataset["side"] = (e.target as Element).closest<HTMLElement>("[data-pick]")?.dataset["pick"] ?? side(e); void ess.load(s as Mode); } }, { signal: ac.signal });
+  root.addEventListener("focusin", (e) => { const t = e.target as Element; if (t.matches(":focus-visible")) delete root.dataset["side"]; const m = t.closest<HTMLElement>(".intro__pane")?.dataset["m"]; if (m && root.dataset["ph"] === "sel") void ess.load(m as Mode); }, { signal: ac.signal }); // keyboard focus takes over the sizing
   // Picker spring: critically damped, d in [-1, 1] (Render 1, Raster -1, 0 at rest) drives each pane's flex-grow. rAF runs only while moving.
   const panes = [...root.querySelectorAll<HTMLElement>(".intro__pane")];
   let d = 0, v = 0, spin = 0, pt = 0;

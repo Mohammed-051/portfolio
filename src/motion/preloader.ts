@@ -17,7 +17,7 @@ export const TIMEOUT = 10_000; // ms from navigation: past it the hero enters wi
 const SIG = "/portrait/signature.svg";
 const GLB = "/world/desk-kit-v2.glb"; // the tail's first model, the name world/glb.ts loads
 const MANIFEST: Record<Mode, string[]> = {
-  render: ["/portrait/portrait-ink.webp", SIG, bodoni, news, sans, caveat],
+  render: ["/portrait/portrait-ink.webp", SIG, bodoni, news, sans], // Caveat (About notes only) is fetched at idle by settle()
   raster: ["/portrait/portrait-px.png", "/portrait/portrait-px-raster.png", SIG, jersey, doto, mono],
 };
 const recs = new Map<string, Rec>();
@@ -56,16 +56,26 @@ async function mod(name: string, load: () => Promise<unknown>): Promise<void> {
 let PICK: string[] = [];
 
 let tailed = false;
-/** Starts the picker's faces, then both manifests, the page's own look first and the other right after it, so no two sets
- *  share a phone's bandwidth. The picker shows once its faces are in; the portraits stream while the visitor chooses, and
- *  the hero still waits for its own look's set. The tail starts only when the intro calls startTail(). */
-export function start(): Record<Mode | "pick", Promise<void>> {
-  const ess = (m: Mode) => Promise.all(MANIFEST[m].map((u) => get(u))).then(() => {});
+let firstMode: Mode | null = null, loadSet: ((m: Mode) => Promise<void>) | null = null;
+/** Starts the picker's faces, then the page's own look's set. The other look's set is lazy: load(m) starts it (the intro
+ *  calls it on pointer or focus intent on that pane, on the pick, and via settle() at idle). The picker shows once its faces
+ *  are in; the hero waits for the picked look's set. The tail starts only when the intro calls startTail(). */
+export function start(): { pick: Promise<void>; load: (m: Mode) => Promise<void> } {
   const first: Mode = document.documentElement.dataset["mode"] === "raster" ? "raster" : "render";
+  firstMode = first;
   PICK = [first === "raster" ? jersey : bodoni, news, sans, mono, doto];
   const pick = Promise.all(PICK.map((u) => get(u))).then(() => {});
-  const a = pick.then(() => ess(first)), b = a.then(() => ess(first === "render" ? "raster" : "render"));
-  return first === "render" ? { pick, render: a, raster: b } : { pick, render: b, raster: a };
+  const sets: Partial<Record<Mode, Promise<void>>> = {};
+  const fetchSet = (m: Mode) => Promise.all(MANIFEST[m].map((u) => get(u))).then(() => {});
+  sets[first] = pick.then(() => fetchSet(first));
+  return { pick, load: (loadSet = (m) => (sets[m] ??= fetchSet(m))) };
+}
+/** After the hand-off, at idle: the other look's set and Caveat, so a later mode switch and About's notes show no swap. */
+export function settle() {
+  if (!firstMode || !loadSet) return;
+  const go = () => { void get(caveat); void loadSet!(firstMode === "raster" ? "render" : "raster"); };
+  if ("requestIdleCallback" in window) requestIdleCallback(go, { timeout: 3000 });
+  else setTimeout(go, 1500);
 }
 // Whether this device skips the tail, decided once: the counter asks every frame, and each ask was two matchMedia calls
 // and an innerWidth read (a forced layout mid-load).

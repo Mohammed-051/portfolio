@@ -69,6 +69,7 @@ function Facts({ w, id }: { w: WorkItem; id: string }) {
 /** A featured project: the pin panel (case-study button, facts) or, in the stack, the cover card. The link is a real address;
  *  a plain click opens the board here, a modified or middle click follows the static page. */
 function Detail({ w, id, hidden, pin, onOpen }: { w: WorkItem; id: string; hidden: boolean; pin: boolean; onOpen: (el: HTMLElement) => void }) {
+  const booted = useRRStore((s) => s.booted); // the cover waits for the veil to lift: its 8 to 30 KB would compete with the intro's own files
   return (
     <div id={`${id}-detail`} className="wk__detail" hidden={hidden}>
       {w.pre && <p className="wk__pre meta">{w.pre}</p>}
@@ -86,7 +87,7 @@ function Detail({ w, id, hidden, pin, onOpen }: { w: WorkItem; id: string; hidde
           className="wk__card" href={`/work/${w.id}`}
           onClick={(e) => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); onOpen(e.currentTarget); }}
         >
-          <img src={w.images.hero} width={1600} height={900} loading="lazy" decoding="async" alt={`${w.title}, cover image`} />
+          <img src={booted ? w.images.hero : undefined} width={1600} height={900} loading="lazy" decoding="async" alt={booted ? `${w.title}, cover image` : ""} />
           <span className="wk__cta meta">{UI.work.caseStudy}<span className="sr-only">: {w.title}</span></span>
         </a>
       )}
