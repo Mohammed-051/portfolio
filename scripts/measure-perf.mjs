@@ -197,17 +197,17 @@ async function runOnce(name, origin, exe) {
     await c.send("Page.addScriptToEvaluateOnNewDocument", { source: `(${collector})()` });
     await c.send("Page.navigate", { url: origin + (sc.path || "/") });
 
-    let pickAt = null;
+    let pickAt = null, pickerAt = null;
     if (sc.pick) {
       const sel = `[data-pick="${sc.pick}"]`;
       let ready = false;
       for (let i = 0; i < 600 && !ready; i++) { ready = await ev(`!!document.querySelector('.intro[data-ph="sel"] .intro__pane:not([inert]) ${sel}')`); if (!ready) await sleep(50); }
       if (!ready) throw new Error("picker never showed");
       const center = async () => ev(`(()=>{const r=document.querySelector('${sel}').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`);
-      let [x, y] = await center();
-      await c.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
-      await sleep(150);
-      [x, y] = await center();
+      pickerAt = await ev("performance.now()");
+      const [x, y] = await center();
+      // A real phone tap never hovers; on desktop the move and the click go together (no dwell for the picker spring to start).
+      if (!sc.phone) await c.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
       pickAt = await ev("performance.now()");
       await c.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", buttons: 1, clickCount: 1 });
       await c.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", buttons: 0, clickCount: 1 });
@@ -230,7 +230,7 @@ async function runOnce(name, origin, exe) {
     const pane = P.shifts.filter((s) => s.pane).reduce((s, x) => s + x.v, 0);
     return {
       endState, before, after: agg(list, () => true),
-      threeAt: first(THREE), pickAt,
+      threeAt: first(THREE), pickAt, pickerAt, // pickerAt: first poll (50 ms steps) that finds the picker usable
       cls: +P.cls.toFixed(4), paneShare: P.cls > 0 ? +(pane / P.cls).toFixed(3) : null, shifts: big,
       lcpT: P.lcp ? +P.lcp.t.toFixed(0) : null, lcpEl: P.lcp ? P.lcp.el : null,
       longMs: +P.longMs.toFixed(0), sceneReady, bootedAt: P.ev.booted ?? null,
@@ -299,6 +299,7 @@ const COLS = [
   ["LT ms", (s, m) => n(m.longMs)],
   ["scene ms", (s, m) => n(m.sceneReady)],
   ["pick>out ms", (s, m) => n(m.pickToOut)],
+  ["picker ms", (s, m) => n(m.pickerAt)],
 ];
 function table(res) {
   const rows = [COLS.map((c) => c[0])];

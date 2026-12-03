@@ -4,7 +4,7 @@
  *  The choice is the start gesture: it stores the mode, sets html[data-rr-gesture] and fires `rr:gesture` on window
  *  (detail { mode }) for the sound module; the sound key writes store.sound (persisted as "rr-sound") and fires
  *  `rr:sound` (detail { on }). Done = html.rr-intro removed, which rr/boot.ts waits for before `booted`. */
-import { onProgress, progress, start, tailDone, TIMEOUT } from "../motion/preloader.ts";
+import { onProgress, progress, start, startTail, TIMEOUT } from "../motion/preloader.ts";
 import { heroReady, readyFrac } from "../rr/ready.ts";
 import { registry } from "../rr/registry.ts";
 import { store, type Mode } from "../rr/store.ts";
@@ -20,6 +20,7 @@ export async function run(): Promise<void> {
   const ac = new AbortController();
   const finish = () => {
     ac.abort();
+    startTail(); // three and the first desk model: nothing 3D is requested before the pick
     app?.removeAttribute("inert");
     root?.remove();
     html.classList.remove("rr-intro", "rr-intro-out", "rr-intro-live");
@@ -39,7 +40,6 @@ export async function run(): Promise<void> {
   const hr = heroReady(registry, ac.signal), t0 = performance.now();
   let hrDone = false;
   void hr.then(() => { hrDone = true; });
-  const tail = new Promise<void>((r) => { const c = () => { if (tailDone()) r(); }; ac.signal.addEventListener("abort", onProgress(c)); c(); });
   const deadline = sleep(TIMEOUT - t0);
   app?.setAttribute("inert", "");
 
@@ -62,7 +62,7 @@ export async function run(): Promise<void> {
   const roll = (now = prev) => {
     if (ac.signal.aborted || root.dataset["ph"] !== "load") return;
     // Target: 80 % bytes, 20 % gates, held under an ease-out clock so it never outruns MIN. Time based, so a slow frame rate cannot stall it.
-    const el = Math.min(1, (now - t0) / MIN), gates = ((hrDone ? 1 : readyFrac()) + (tailDone() ? 1 : 0)) / 2;
+    const el = Math.min(1, (now - t0) / MIN), gates = hrDone ? 1 : readyFrac();
     const t = rel ? 1 : Math.min(0.8 * pp + 0.2 * gates, 1 - (1 - el) ** 3), dt = now - prev;
     prev = now;
     if (t > shown) shown = t - shown < 0.002 ? t : shown + (t - shown) * (1 - Math.exp(-dt / TAU));
@@ -112,7 +112,7 @@ export async function run(): Promise<void> {
       requestAnimationFrame(() => setTimeout(go));
       setTimeout(go, 250); // a hidden tab never gets a frame
     });
-    void handoff(root, pane, m, calm, Promise.all([switched, Promise.race([ess[m], deadline])]), hr).catch(() => {}).then(finish); // essentials only; the tail keeps streaming
+    void handoff(root, pane, m, calm, Promise.all([switched, Promise.race([ess[m], deadline])]), hr).catch(() => {}).then(finish); // essentials only; finish() starts the tail
   };
   // One pick path for the whole pane: a key (mouse or keyboard) picks its mode, anywhere else on a live pane picks the
   // side the pointer is on, the same split that makes that side dominant. The top bar and the sound key never pick.
@@ -150,8 +150,8 @@ export async function run(): Promise<void> {
     else if (root.dataset["ph"] === "sel" && /^Arrow(Left|Up|Right|Down)$/.test(e.key)) { e.preventDefault(); keys[/Left|Up/.test(e.key) ? 0 : 1]?.focus(); }
   }, { signal: ac.signal });
 
-  // Loading ends when the picker's faces, the gates (heroReady, world tail) and MIN are all done, but never after the 10 s cap; Esc ends it at once.
-  await Promise.race([Promise.all([ess.pick, hr, tail, sleep(MIN - (performance.now() - t0))]), deadline, skipped]);
+  // Loading ends when the picker's faces, the gate (heroReady) and MIN are all done, but never after the 10 s cap; Esc ends it at once.
+  await Promise.race([Promise.all([ess.pick, hr, sleep(MIN - (performance.now() - t0))]), deadline, skipped]);
   rel = true;
   await Promise.race([new Promise<void>((r) => { atMax = r; }), sleep(WAIT), skipped]);
   await Promise.race([sleep(HOLD), skipped]);

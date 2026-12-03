@@ -1,5 +1,5 @@
 /** Real preloader. A fixed manifest per mode, fetched once (shared items count in both), measured in bytes as they
- *  stream. Essentials gate the hero; the tail (world chunk, first GLB) streams behind it and never blocks. Lazy: only
+ *  stream. Essentials gate the hero; the tail (world chunk, first GLB) starts after the pick (startTail) and never blocks. Lazy: only
  *  src/intro/intro.ts imports this. */
 import bodoni from "../styles/fonts/bodoni-moda-latin-opsz-normal.woff2?url";
 import caveat from "../styles/fonts/caveat-latin-500-basic.woff2?url";
@@ -58,23 +58,23 @@ let PICK: string[] = [];
 let tailed = false;
 /** Starts the picker's faces, then both manifests, the page's own look first and the other right after it, so no two sets
  *  share a phone's bandwidth. The picker shows once its faces are in; the portraits stream while the visitor chooses, and
- *  the hero still waits for its own look's set. The tail starts once the first set is in. */
+ *  the hero still waits for its own look's set. The tail starts only when the intro calls startTail(). */
 export function start(): Record<Mode | "pick", Promise<void>> {
-  const ess = (m: Mode) => Promise.all(MANIFEST[m].map((u) => get(u))).then(tail);
+  const ess = (m: Mode) => Promise.all(MANIFEST[m].map((u) => get(u))).then(() => {});
   const first: Mode = document.documentElement.dataset["mode"] === "raster" ? "raster" : "render";
   PICK = [first === "raster" ? jersey : bodoni, news, sans, mono, doto];
   const pick = Promise.all(PICK.map((u) => get(u))).then(() => {});
   const a = pick.then(() => ess(first)), b = a.then(() => ess(first === "render" ? "raster" : "render"));
   return first === "render" ? { pick, render: a, raster: b } : { pick, render: b, raster: a };
 }
-/** After the frame that paints with the essentials in (two frames, then a task): three.js is heavy to download, parse and
- *  run, so on a phone it would hold back the hero's first paint if it started in the same frame. */
 // Whether this device skips the tail, decided once: the counter asks every frame, and each ask was two matchMedia calls
 // and an innerWidth read (a forced layout mid-load).
 let noTail: boolean | undefined;
 const skipTail = () => (noTail ??= !eligible() || deferred());
-function tail() {
-  if (tailed || skipTail()) return; // phones: the world loads on first interaction (world/index.ts)
+/** Called by the intro once the visitor has picked and it hands off: nothing 3D is requested before that. Two frames, then
+ *  a task, so three.js does not start in the hand-off's own frame. */
+export function startTail() {
+  if (tailed || skipTail()) return; // phones, reduced motion: the world loads on first interaction (world/index.ts)
   tailed = true;
   requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
     void mod("world chunk", () => import("../world/core.ts"));
@@ -83,7 +83,7 @@ function tail() {
 }
 
 /** Progress 0..1 of a set: "pick", the picker's faces (the counter's 100%), or one mode's essentials, the set the hero
- *  waits for; the tail streams after and only shows in `items`. Bytes where the size is known (Content-Length, or streamed
+ *  waits for. Bytes where the size is known (Content-Length, or streamed
  *  once done); an item with no size yet weighs the mean known size (count weighting when nothing is known). `method` says which held. */
 export function progress(m: Mode | "pick"): { p: number; method: "bytes" | "bytes+count"; items: Rec[] } {
   const keys = m === "pick" ? PICK : MANIFEST[m];
@@ -96,10 +96,7 @@ export function progress(m: Mode | "pick"): { p: number; method: "bytes" | "byte
     den += w;
     num += r.done ? w : Math.min(r.loaded, w);
   }
-  return { p: num / den, method: items.every((r) => r.size !== null || r.failed) ? "bytes" : "bytes+count", items: [...keys, "world chunk", GLB].flatMap((k) => recs.get(k) ?? []) };
+  return { p: num / den, method: items.every((r) => r.size !== null || r.failed) ? "bytes" : "bytes+count", items: keys.flatMap((k) => recs.get(k) ?? []) };
 }
-
-/** Gate for the counter: the world chunk landed, or this device does not load it during the intro. */
-export const tailDone = () => skipTail() || !!recs.get("world chunk")?.done;
 
 export const onProgress = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
