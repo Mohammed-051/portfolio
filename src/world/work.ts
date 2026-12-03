@@ -1,4 +1,6 @@
-// Work drum: six paper plates from WORK on a drum standing on the table, under the one key light.
+// Work drum: four paper plates, the featured projects of WORK, on a drum standing on the table, under the one key light.
+// Each plate is title-only at first; its cover (the hero image) loads once the world is up and is drawn over the plate.
+// Phones (under 900 px) build no plates and fetch no cover; the station only carries the props.
 // Pin layout: the drum turns with the ring offset (createRing in Work.tsx is the single source of state) and is dragged on .wk__hit,
 // the empty table right of the card. Stack layout: it sits in the .wk__world window; drag turns it, a tap selects a plate.
 import { BoxGeometry, Euler, Matrix4, Mesh, Quaternion, Raycaster, Vector2, Vector3 } from "three";
@@ -13,9 +15,13 @@ import { drawFace, drawPeek, fontsFor } from "./faces.ts";
 import { withDesk } from "./desk.ts";
 import { breathe, kit, type Face } from "./kit.ts";
 
-const N = WORK.length, TAU = Math.PI * 2, DEG = Math.PI / 180;
+// The featured four lead WORK, so a desk index is also the WORK index (the "rr:project" detail).
+const DESK = WORK.filter((w) => w.featured), N = DESK.length, TAU = Math.PI * 2, DEG = Math.PI / 180;
+if (import.meta.env.DEV && !DESK.every((w, i) => WORK[i] === w)) console.warn("work.ts: featured projects must lead WORK");
 const PW = 1.6, PH = 1, PT = 0.022; // plate, world units (1.6:1 like the preview)
-const R = PH / (2 * Math.tan(Math.PI / N)) + 0.16; // drum apothem: an open hexagon, a clear gap between plate edges
+const R = PH / (2 * Math.tan(Math.PI / N)) + 0.16; // drum apothem: an open polygon, a clear gap between plate edges
+// Pin layout, until Work.tsx sizes its ring to the desk: the ring still has WORK.length rows. Rows past the last plate hold the drum on it.
+const row = (o: number) => Math.min(mod(o, WORK.length), N - 1);
 // The front plate dominates: off-front plates sink toward the axle and shrink, so the neighbours read as a receding stack.
 const SINK = 0.34, SHRINK = 0.14;
 const C = new Vector3(0, 0, 1.12); // axle centre above the table
@@ -32,7 +38,20 @@ const ENTRY = new Vector3(0, -0.05, 0.999).normalize(); // high, near-vertical: 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (x: number) => x * x * (3 - 2 * x);
 
+// A pencil in front right of the table, a steel rule at the back left. Both sit close in: the rest frame is
+// tight on the four plates (half 1.3), so anything further out is off frame at 1440 and 1024.
+const PROPS = [{ prop: "pencil", x: 0.66, y: -0.7, turn: 28 }, { prop: "rule", x: -2.1, y: 1.45, turn: -12 }] as const;
+const restPose = (): Rest => ({
+  look: C.clone(), dir: FRONT.clone().applyAxisAngle(new Vector3(0, 0, 1), -14 * DEG), dist: 9,
+  half: 1.3, wide: 1.3, light: new Vector3(-0.42, 0.5, 0.76).normalize(), pool: 3.1,
+});
+
 export async function createWorkStation(ctx: Ctx, stage: HTMLElement): Promise<Station> {
+  // The one phone-tier skip: below the layout's 900 px boundary no plates, faces, textures or cover fetch are made. The
+  // station stays on the frame list because the props, scatter and doodles ride on it.
+  if (!matchMedia("(min-width: 900px)").matches) {
+    return withDesk(ctx, [...PROPS], { rest: restPose(), mark: () => -1e9, slot: () => stage.querySelector(".wk__world"), frame: () => false, setMode() {}, dispose() {} });
+  }
   await fontsFor(ctx.mode);
   await breathe(); // the renderer was just made in this task
   const { scene, camera } = ctx;
@@ -44,9 +63,9 @@ export async function createWorkStation(ctx: Ctx, stage: HTMLElement): Promise<S
   const box = K.card(PW, PH, PT);
   const body = K.paper(0xede9e0, 0xd9d4c8), edge = K.edge(0xede9e0, 0xb8b3a7), back = K.paper(0xd8d2c6, 0x8c877c);
   // One printed face per task (breathe): drawn back to back they held a phone's main thread for seconds.
-  const faces: Face[] = [], peeks: Face[] = [];
-  for (const w of WORK) { faces.push(K.face((m, px) => drawFace(w, m, px), 1280, 640)); await breathe(); }
-  for (const w of WORK) { peeks.push(K.face((m, px) => drawPeek(w, m, px), 768, 640)); await breathe(); }
+  const faces: Face[] = [], peeks: Face[] = [], covers: (ImageBitmap | undefined)[] = [];
+  for (const [i, w] of DESK.entries()) { faces.push(K.face((m, px) => drawFace(w, m, px, covers[i]), 1280, 640)); await breathe(); }
+  for (const w of DESK) { peeks.push(K.face((m, px) => drawPeek(w, m, px), 768, 640)); await breathe(); }
   const plates = faces.map(() => {
     const m = new Mesh(box);
     m.castShadow = m.receiveShadow = true;
@@ -138,6 +157,21 @@ export async function createWorkStation(ctx: Ctx, stage: HTMLElement): Promise<S
   // release settles, a tap or click selects the plate under it.
   const ac = new AbortController();
   const { signal } = ac;
+  // Covers: fetched at idle once the station exists (never on the boot path or the phone tier), one at a time. A failed or
+  // aborted load leaves that plate's title-only face; nothing throws.
+  const loadCovers = async () => {
+    for (const [i, w] of DESK.entries()) {
+      try {
+        const bmp = await createImageBitmap(await (await fetch(w.images.hero, { signal })).blob());
+        if (signal.aborted) { bmp.close(); return; }
+        covers[i] = bmp;
+        faces[i]!.redraw();
+      } catch { /* title-only face stays */ }
+      await breathe();
+    }
+  };
+  const idle = "requestIdleCallback" in window ? (f: () => void) => requestIdleCallback(f, { timeout: 3000 }) : (f: () => void) => setTimeout(f, 800);
+  idle(() => void loadCovers());
   let x0 = 0, y0 = 0, m0 = 0, pid = -1;
   stage.addEventListener("pointerdown", (e) => {
     if (!hitOf(e.target) || e.button !== 0 || boardOpen()) return;
@@ -271,11 +305,6 @@ export async function createWorkStation(ctx: Ctx, stage: HTMLElement): Promise<S
     return a;
   }
 
-  const rest: Rest = {
-    look: C.clone(), dir: FRONT.clone().applyAxisAngle(new Vector3(0, 0, 1), -14 * DEG), dist: 9,
-    half: 1.6, wide: 1.6, light: new Vector3(-0.42, 0.5, 0.76).normalize(), pool: 3.1,
-  };
-
   function shape(t: Target, w: number) {
     if (w <= 0) return;
     const k = (1 - smooth(S.a)) * w;
@@ -314,7 +343,7 @@ export async function createWorkStation(ctx: Ctx, stage: HTMLElement): Promise<S
 
     // Drum offset: the ring in the pin layout, manual turns in the stack.
     let o: number;
-    if (pin()) { const r = registry.get("ring"); o = r ? r.offset() : store.get().workFront; }
+    if (pin()) { const r = registry.get("ring"); o = row(r ? r.offset() : store.get().workFront); }
     else o = S.manual;
     if (ctx.stepped) o = Math.round(o * 4) / 4;
     const act = mod(Math.round(o), N);
@@ -384,12 +413,8 @@ export async function createWorkStation(ctx: Ctx, stage: HTMLElement): Promise<S
     return busy;
   }
 
-  // A pencil in front right of the table, a steel rule at the back left. The pencil sits at +0.8, -0.8, not
-  // +2.2, -1.4: there it is off frame at rest at 1440, 1280 and 1024.
-  return withDesk(ctx, [
-    { prop: "pencil", x: 0.8, y: -0.8, turn: 28 },
-    { prop: "rule", x: -2.6, y: 1.8, turn: -12 },
-  ], {
+  const rest = restPose();
+  return withDesk(ctx, [...PROPS], {
     rest,
     mark: () => -1e9,
     slot: () => stage.querySelector(".wk__world"),
@@ -398,6 +423,7 @@ export async function createWorkStation(ctx: Ctx, stage: HTMLElement): Promise<S
     setMode,
     dispose() {
       ac.abort();
+      covers.forEach((b) => b?.close());
       ctx.focus.k = 0;
       hooked?.abort();
       unPose?.();

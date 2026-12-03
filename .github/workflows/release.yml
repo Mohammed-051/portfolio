@@ -24,6 +24,7 @@ jobs:
       - run: node scripts/check-assets.mjs
       - run: node scripts/check-secrets.mjs
       - run: node scripts/check-bundle.mjs
+      - run: node scripts/check-work-pages.mjs
       - run: node scripts/check-release.mjs
       - name: Tag matches package.json
         run: |

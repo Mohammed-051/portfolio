@@ -30,6 +30,7 @@ jobs:
       - run: node scripts/check-assets.mjs
       - run: node scripts/check-secrets.mjs
       - run: node scripts/check-bundle.mjs
+      - run: node scripts/check-work-pages.mjs
       # Unfinished content (Placeholder Lab entries, missing board images) shows as warnings here; release.yml fails on it.
       - run: node scripts/check-release.mjs --allow-dummy
       - uses: actions/upload-artifact@v6

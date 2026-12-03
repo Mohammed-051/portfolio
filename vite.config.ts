@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath, URL } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
@@ -7,7 +7,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import * as content from "./src/lib/content.ts";
 import * as site from "./src/lib/site.ts";
-import { renderFallback } from "./src/fallback/renderFallback.ts";
+import { escapeHtml, renderFallback } from "./src/fallback/renderFallback.ts";
 
 /** Inject the generated no-JS page, in dev and build. */
 const rrFallback = (): Plugin => ({
@@ -91,29 +91,91 @@ const projectImages = (() => {
 const vercel = JSON.parse(readFileSync(fileURLToPath(new URL("./vercel.json", import.meta.url)), "utf8"));
 const siteHeaders: { key: string; value: string }[] = vercel.headers.find((h: { source: string }) => h.source === "/(.*)").headers;
 
-/** Vercel runs only `npm run build`, so fail it when an inline script/style hash drifts from the CSP; the last good deploy stays live. */
+/** Vercel runs only `npm run build`, so fail it when an inline script/style hash drifts from the CSP; the last good deploy stays live.
+ *  Also checks the generated /work/<slug> pages (written by workPages, which runs first). */
+const WORK_PAGES = content.WORK.filter((w) => w.featured);
 const cspHashGuard = (): Plugin => {
   let outDir = "";
   return {
     name: "csp-hash-guard",
     apply: "build",
     configResolved: (c) => { outDir = resolve(c.root, c.build.outDir); },
-    closeBundle() {
-      const html = readFileSync(resolve(outDir, "index.html"), "utf8");
+    closeBundle: { order: "post", handler() {
       const csp = siteHeaders.find((h) => h.key === "Content-Security-Policy")?.value ?? "";
-      for (const m of html.matchAll(/<(script|style)(\s[^>]*)?>([\s\S]*?)<\/\1>/gi)) {
-        if (m[1].toLowerCase() === "script" && /\ssrc\s*=/i.test(m[2] ?? "")) continue;
-        if (/\stype\s*=\s*["']application\/ld\+json["']/i.test(m[2] ?? "")) continue; // a data block, never executed
-        const hash = `sha256-${createHash("sha256").update(m[3].replace(/\r\n?/g, "\n")).digest("base64")}`;
-        if (!csp.includes(`'${hash}'`)) throw new Error(`CSP hash guard: inline <${m[1]}> in dist/index.html has hash '${hash}' missing from vercel.json Content-Security-Policy. Update vercel.json.`);
+      for (const rel of ["index.html", ...WORK_PAGES.map((w) => `work/${w.id}/index.html`)]) {
+        if (rel !== "index.html" && !existsSync(resolve(outDir, rel))) continue; // skipped in the sourcemap check build
+        const html = readFileSync(resolve(outDir, rel), "utf8");
+        for (const m of html.matchAll(/<(script|style)(\s[^>]*)?>([\s\S]*?)<\/\1>/gi)) {
+          if (m[1].toLowerCase() === "script" && /\ssrc\s*=/i.test(m[2] ?? "")) continue;
+          if (/\stype\s*=\s*["']application\/ld\+json["']/i.test(m[2] ?? "")) continue; // a data block, never executed
+          const hash = `sha256-${createHash("sha256").update(m[3].replace(/\r\n?/g, "\n")).digest("base64")}`;
+          if (!csp.includes(`'${hash}'`)) throw new Error(`CSP hash guard: inline <${m[1]}> in dist/${rel} has hash '${hash}' missing from vercel.json Content-Security-Policy. Update vercel.json.`);
+        }
       }
-    },
+    } },
+  };
+};
+
+/** One static page per featured project: dist/work/<slug>/index.html, the built home page with its own head tags, its own
+ *  no-script body and a shorter prepaint (no intro, Render unless a mode is stored). No server code; Vercel serves the file.
+ *  Every replacement must match exactly once or the build throws. Skipped in the sourcemap check build. */
+const WORK_ORIGIN = "https://mohammedparvez.work";
+const once = (html: string, re: RegExp, to: string, what: string) => {
+  const n = html.match(new RegExp(re.source, "g"))?.length ?? 0;
+  if (n !== 1) throw new Error(`work-pages: ${what} matched ${n} times, expected 1.`);
+  return html.replace(re, () => to);
+};
+const esc = escapeHtml;
+const metaTag = (attr: "name" | "property", key: string) => new RegExp(`<meta ${attr}="${key}" content="[^"]*" />`);
+/** Width and height from a WebP header (VP8, VP8L or VP8X), for the fallback image's width/height. */
+function webpSize(b: Buffer): [number, number] {
+  const k = b.toString("latin1", 12, 16);
+  if (b.toString("latin1", 8, 12) !== "WEBP") throw new Error("work-pages: hero is not a WebP file.");
+  if (k === "VP8 ") return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+  if (k === "VP8L") return [1 + (((b[22] & 0x3f) << 8) | b[21]), 1 + (((b[24] & 0xf) << 10) | (b[23] << 2) | ((b[22] & 0xc0) >> 6))];
+  if (k === "VP8X") return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+  throw new Error(`work-pages: unknown WebP chunk "${k}".`);
+}
+const workPages = (): Plugin => {
+  let outDir = "", root = "", skip = false;
+  return {
+    name: "work-pages",
+    apply: "build",
+    configResolved: (c) => { outDir = resolve(c.root, c.build.outDir); root = c.root; skip = !!c.build.sourcemap; },
+    closeBundle: { order: "post", handler() {
+      if (skip) return;
+      const home = readFileSync(resolve(outDir, "index.html"), "utf8");
+      for (const w of WORK_PAGES) {
+        const url = `${WORK_ORIGIN}/work/${w.id}`, img = `${WORK_ORIGIN}/images/projects/${w.id}/og.jpg`;
+        const title = `${w.title} · Mohammed Parvez`;
+        const [iw, ih] = webpSize(readFileSync(resolve(root, "public", w.images.hero.slice(1))));
+        let h = home;
+        h = once(h, /<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`, "title");
+        h = once(h, metaTag("name", "description"), `<meta name="description" content="${esc(w.line)}" />`, "description");
+        h = once(h, /<link rel="canonical" href="[^"]*" \/>/, `<link rel="canonical" href="${url}" />`, "canonical");
+        for (const [a, k, v] of [["property", "og:title", title], ["property", "og:description", w.line], ["property", "og:type", "article"], ["property", "og:url", url],
+          ["name", "twitter:title", title], ["name", "twitter:description", w.line], ["name", "twitter:image", img]] as const)
+          h = once(h, metaTag(a, k), `<meta ${a}="${k}" content="${esc(v)}" />`, k);
+        h = once(h, metaTag("property", "og:image"),
+          `<meta property="og:image" content="${img}" />\n    <meta property="og:image:width" content="1200" />\n    <meta property="og:image:height" content="630" />\n` +
+          `    <meta property="og:image:alt" content="${esc(`${w.title}, cover`)}" />`, "og:image");
+        // Deep link: counts as already entered (no intro, no picker); no stored mode means Render, not the system scheme.
+        h = once(h, /sessionStorage\.getItem\("rr-entered"\)/, "1", "prepaint rr-entered");
+        h = once(h, /k\?m:sys/, 'k?m:"render"', "prepaint mode");
+        h = once(h, /<main class="fallback">[\s\S]*<\/main>/,
+          `<main class="fallback"><h1>${esc(w.title)}</h1><p>${esc(w.line)}</p>` +
+          `<img src="${w.images.hero}" width="${iw}" height="${ih}" alt="${esc(`${w.title}, cover`)}"><p><a href="/#work">${esc(site.UI.work.index)}</a></p></main>`, "fallback body");
+        const dir = resolve(outDir, "work", w.id);
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(resolve(dir, "index.html"), h);
+      }
+    } },
   };
 };
 
 export default defineConfig({
   define: { __PROJECT_IMAGES__: JSON.stringify(projectImages) },
-  plugins: [react(), tailwindcss(), preloadDisplayFont, rrFallback(), rrJsonLd(), rrContentRoute, cspHashGuard()],
+  plugins: [react(), tailwindcss(), preloadDisplayFont, rrFallback(), rrJsonLd(), rrContentRoute, workPages(), cspHashGuard()],
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),

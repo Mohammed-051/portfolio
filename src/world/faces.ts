@@ -1,4 +1,5 @@
-// Canvas-drawn plate faces for the Work station. Real WORK content only: a generated title plate, labelled, no imagery.
+// Canvas-drawn plate faces for the Work station. Real WORK content only: a generated title plate first, and once a
+// project's cover (hero image) has loaded, that cover over a title strip.
 import type { WorkItem } from "../lib/content";
 import { LINKS, SECTIONS, UI } from "../lib/site";
 import type { Mode } from "../rr/store.ts";
@@ -110,9 +111,94 @@ function fit(g: CanvasRenderingContext2D, t: string, font: (s: number) => string
   return { s, lines: wrap(g, t, W) };
 }
 
-/** One 1.6:1 plate face, drawn in a 1024 x 640 logical box at width w. No image exists for any project, so the face
- *  is a generated typographic plate of the title (site data only), labelled as generated. */
-export function drawFace(item: WorkItem, mode: Mode, w: number): HTMLCanvasElement {
+/** The cover's box on a plate, logical px on the 1024 x 640 face; 372 = 62 Raster cells of 6. */
+const COVER = { x: 32, y: 32, w: 960, h: 372 };
+const CLUSTER = [12, 5, 6, 13, 4, 0, 1, 7, 11, 3, 2, 8, 15, 10, 9, 14]; // clustered-dot 4 x 4: neighbours switch on together, so shapes hold
+
+/** img cropped to fill the box (dx, dy, dw, dh). */
+function cropTo(g: CanvasRenderingContext2D, img: ImageBitmap, dx: number, dy: number, dw: number, dh: number) {
+  const k = Math.max(dw / img.width, dh / img.height), sw = dw / k, sh = dh / k;
+  g.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, dx, dy, dw, dh);
+}
+
+/** A title set on a grid of 8 px cells: drawn small in mono, thresholded to 1 bit, scaled up without smoothing
+ *  (a coarse bitmap survives Raster's dither, fine type does not). x, y, W in logical px, gh in cells. */
+function bitTitle(g: CanvasRenderingContext2D, mono: string, text: string, x: number, y: number, W: number, gh: number, from: number) {
+  const CELL = 8, gw = W / CELL;
+  const b = document.createElement("canvas");
+  b.width = gw;
+  b.height = gh;
+  const bg = b.getContext("2d", { willReadFrequently: true })!;
+  const { s, lines } = fit(bg, text, (z) => `800 ${z}px ${mono}`, from, 7, gw, gh, 1.15);
+  bg.fillStyle = "#000";
+  bg.textBaseline = "alphabetic";
+  const lh = Math.round(s * 1.15), y0 = Math.round((gh - lh * lines.length) / 2 + s * 0.8);
+  lines.forEach((ln, k) => bg.fillText(ln, 0, y0 + k * lh));
+  const img = bg.getImageData(0, 0, gw, gh);
+  for (let i = 3; i < img.data.length; i += 4) img.data[i] = img.data[i]! >= 110 ? 255 : 0;
+  bg.putImageData(img, 0, 0);
+  g.imageSmoothingEnabled = false;
+  g.drawImage(b, x, y, W, gh * CELL);
+}
+
+/** The plate with its cover: the cover over a title strip (kind, title, number and year). Raster sets the cover on the
+ *  title's 1-bit grid (10 px cells, normalised, clustered-dot) so it reads as Raster, not noise. False: Raster cover too flat, draw nothing. */
+function drawCovered(g: CanvasRenderingContext2D, item: WorkItem, cover: ImageBitmap, mode: Mode): boolean {
+  const p = INK[mode], f = FONT[mode], { x: L, y, w: W, h } = COVER, R = L + W;
+  const label = item.year ? `${item.n} / ${item.year}` : item.n;
+  g.textBaseline = "alphabetic";
+  if (mode === "raster") {
+    const CELL = 10, gw = W / CELL, gh = Math.round(h / CELL), b = document.createElement("canvas");
+    b.width = gw;
+    b.height = gh;
+    const bg = b.getContext("2d", { willReadFrequently: true })!;
+    cropTo(bg, cover, 0, 0, gw, gh);
+    const img = bg.getImageData(0, 0, gw, gh), d = img.data, c = parseInt(p.ink.slice(1), 16);
+    const lum = Array.from({ length: gw * gh }, (_, n) => 0.299 * d[n * 4]! + 0.587 * d[n * 4 + 1]! + 0.114 * d[n * 4 + 2]!);
+    const sorted = [...lum].sort((a, z) => a - z), lo = sorted[Math.floor(lum.length * 0.02)]!, hi = sorted[Math.floor(lum.length * 0.98)]!;
+    if (hi - lo < 30) return false; // flat cover: the title-only face reads better than a grey smear
+    for (let n = 0; n < lum.length; n++) {
+      const t = Math.min(1, Math.max(0, (lum[n]! - lo) / (hi - lo))), s = t * t * (3 - 2 * t); // stretch, then an S curve to part the mid-tones
+      d[n * 4 + 3] = s < (CLUSTER[(((n / gw) | 0) & 3) * 4 + ((n % gw) & 3)]! + 0.5) / 16 ? 255 : 0;
+      d[n * 4] = (c >> 16) & 255; d[n * 4 + 1] = (c >> 8) & 255; d[n * 4 + 2] = c & 255;
+    }
+    bg.putImageData(img, 0, 0);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(b, L, y, W, h);
+    g.strokeStyle = p.ink;
+    g.lineWidth = 6;
+    g.strokeRect(L, y, W, h);
+    g.fillStyle = p.ink;
+    g.font = `700 34px ${f.mono}`;
+    g.fillText(item.kind.toUpperCase(), L, 446, W);
+    bitTitle(g, f.mono, item.title.toUpperCase(), L, 462, W, 12, 10);
+    g.font = `700 30px ${f.mono}`;
+    g.fillStyle = p.mute;
+    g.fillText(label, L, 614);
+    return true;
+  }
+  cropTo(g, cover, L, y, W, h);
+  g.strokeStyle = p.ink2;
+  g.lineWidth = 2;
+  g.strokeRect(L, y, W, h);
+  g.fillStyle = p.ink2;
+  g.font = small(mode, 500, 22);
+  put(g, mode, item.kind.toUpperCase(), L, 448);
+  const top = 462, bot = 578;
+  const { s, lines } = fit(g, item.title, (z) => `${f.dw} ${z}px ${f.display}`, 88, 40, W, bot - top, 1.02);
+  g.fillStyle = p.ink;
+  lines.forEach((ln, k) => put(g, mode, ln, L - s * 0.04, top + s * 0.8 + k * s * 1.02, 0.5));
+  g.font = small(mode, 500, 18);
+  g.fillStyle = p.mute;
+  g.textAlign = "right";
+  put(g, mode, label, R, 616);
+  g.textAlign = "left";
+  return true;
+}
+
+/** One 1.6:1 plate face, drawn in a 1024 x 640 logical box at width w. Without a cover it is a generated typographic
+ *  plate of the title (site data only); with one (the project's hero, loaded after the first frame) it is that cover over a title strip. */
+export function drawFace(item: WorkItem, mode: Mode, w: number, cover?: ImageBitmap): HTMLCanvasElement {
   const p = INK[mode], f = FONT[mode];
   const c = document.createElement("canvas");
   c.width = w;
@@ -121,6 +207,7 @@ export function drawFace(item: WorkItem, mode: Mode, w: number): HTMLCanvasEleme
   g.scale(w / 1024, w / 1024);
   g.fillStyle = p.bg;
   g.fillRect(0, 0, 1024, 640);
+  if (cover && drawCovered(g, item, cover, mode)) return c;
   const L = 56, R = 968, W = R - L;
   const t = item.pre ? `${item.pre} ${item.title}` : item.title;
   const label = item.year ? `${item.n} / ${item.year}` : item.n; // the plate's number and year, not an internal name
@@ -132,22 +219,7 @@ export function drawFace(item: WorkItem, mode: Mode, w: number): HTMLCanvasEleme
     g.fillText(item.kind.toUpperCase(), L, 120, W); // the kind, not a number
     g.fillStyle = p.rule;
     g.fillRect(L, 152, W, 8);
-    // The title set on a 8 px grid: drawn small in mono, thresholded to 1 bit, scaled up without smoothing.
-    const CELL = 8, gw = W / CELL, gh = 46;
-    const b = document.createElement("canvas");
-    b.width = gw;
-    b.height = gh;
-    const bg = b.getContext("2d", { willReadFrequently: true })!;
-    const { s, lines } = fit(bg, t.toUpperCase(), (z) => `800 ${z}px ${f.mono}`, 16, 7, gw, gh, 1.15);
-    bg.fillStyle = "#000";
-    bg.textBaseline = "alphabetic";
-    const lh = Math.round(s * 1.15), y0 = Math.round((gh - lh * lines.length) / 2 + s * 0.8);
-    lines.forEach((ln, k) => bg.fillText(ln, 0, y0 + k * lh));
-    const img = bg.getImageData(0, 0, gw, gh);
-    for (let i = 3; i < img.data.length; i += 4) img.data[i] = img.data[i]! >= 110 ? 255 : 0;
-    bg.putImageData(img, 0, 0);
-    g.imageSmoothingEnabled = false;
-    g.drawImage(b, L, 184, W, gh * CELL);
+    bitTitle(g, f.mono, t.toUpperCase(), L, 184, W, 46, 16);
     g.font = `700 30px ${f.mono}`;
     g.fillStyle = p.mute;
     g.fillText(label, L, 604);

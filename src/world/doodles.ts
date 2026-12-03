@@ -17,7 +17,7 @@ type Pt = [number, number];
 
 /** Where each group lies. at: the station it belongs to (documentation); x, y: table wu; turn: degrees; w: plane width in wu. */
 export const SPOTS = [
-  { at: "work", x: -1.1, y: -0.5, turn: 6, w: 1.1, art: "hi" },
+  { at: "work", x: -1.03, y: -0.5, turn: 6, w: 0.65, art: "hi" }, // small: it has to fit the gap between the Work panel and the plates
   { at: "about", x: 5.6, y: -6.7, turn: -34, w: 1.4, art: "zzz" }, // left of the notebook, toward the clock: the clock's own corner is too dark to read ink
   { at: "lab", x: -4.45, y: -16.75, turn: 4, w: 1.3, art: "coffee" }, // the arrow tip lands by the mug's right edge
   { at: "lab", x: -5.72, y: -15.45, turn: -5, w: 0.45, art: "steam" }, // rising off the mug (-5.63, -16.36), past its rim on screen

@@ -35,9 +35,10 @@ export const TOOLS = ["Blender", "Photoshop", "Lightroom", "Illustrator", "InDes
 const CREDIT = { when: "Oct 2026", role: "Video Editor", where: "Team ShadowAstra, NASA Space Apps Challenge", note: "Managed and edited video content for the team's project submission." };
 
 /* Work: the projects as one list. Unknown fields are left out and render
- * nothing. Counters use WORK.length. Climate Controller: no patent, schematic, layout, pinout, firmware logic
- * or circuit values, by rule; the one exception, approved by the owner, is the 3D render of the board as its hero image (no
- * component values or part numbers; the flat layout drawings stay off). SMART-LIFE: no children, learner data or results, by rule. */
+ * nothing. Counters use WORK.length. Climate Controller, high level only: no patent, PCB schematic, PCB layout, firmware code or
+ * logic, or circuit values. Owner-approved exceptions: the 3D render of the board as its hero image, and, from 2026-12-03, the
+ * public Wokwi simulator's wiring diagram, its running readings and a close-up of its sensor and relay area. The code view is
+ * never shown. SMART-LIFE: no children, learner data or results, by rule. */
 export type WorkId = (typeof WORK_IDS)[number];
 export type WorkLink = { label: string; href: string };
 /** Interface strings of the project board (components/sections/ProjectBoard.tsx), not section copy. */
@@ -123,12 +124,12 @@ export const WORK: WorkItem[] = [
   },
   {
     n: "W.04", id: "climate-controller", featured: true, pre: "Automated Inventory", title: "Climate Controller", kind: "Embedded hardware",
-    status: "Advanced prototype", role: "Hardware, firmware and paper", credit: "Solo project",
+    status: "Simulated prototype", role: "Hardware, firmware and paper", credit: "Solo project",
     line: "A low-cost ESP32 controller that watches a storeroom's temperature and humidity and runs fans or dehumidifiers on its own.",
     overview: "In Dhaka's damp climate, a closed storeroom can pass 70% relative humidity, and stock left in it grows mould or corrodes. Constant air conditioning costs too much, and checking by hand gets missed. This controller watches the room all the time and switches fans or dehumidifiers only when they are needed.",
-    build: "An ESP32 reads a DHT22 temperature and humidity sensor, shows its state on an SSD1306 OLED screen and switches the room's fan or dehumidifier through a relay. The firmware is C++ on the Arduino core, tested in simulation, and the controller has its own 2-layer PCB.",
-    highlights: ["Custom 2-layer PCB", "ESP32 firmware in C++", "DHT22 sensing with an SSD1306 OLED readout", "A written paper on the design"],
-    stack: ["ESP32", "2-layer PCB", "Firmware", "DHT22", "SSD1306 OLED"], plate: "climate-controller", links: [], images: shots("climate-controller"),
+    build: "An ESP32 reads a DHT22 temperature and humidity sensor, shows its state on an SSD1306 OLED screen and switches the room's fan or dehumidifier through a relay. The firmware is C++ on the Arduino core, tested in the Wokwi simulator. Its 2-layer PCB is designed, not yet fabricated.",
+    highlights: ["2-layer PCB designed, not yet fabricated", "ESP32 firmware in C++", "DHT22 sensing with an SSD1306 OLED readout", "A written paper on the design"],
+    stack: ["ESP32", "2-layer PCB (design)", "Firmware", "DHT22", "SSD1306 OLED"], plate: "climate-controller", links: [{ label: "Wokwi simulation", href: "https://wokwi.com/projects/466310489022449665" }], images: shots("climate-controller"),
   },
   {
     n: "W.05", id: "ik-arm", title: "2D Inverse Kinematics Sorting Robotic Arm", kind: "Robotics prototype", status: "Prototype",

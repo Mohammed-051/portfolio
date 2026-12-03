@@ -1,5 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    { "source": "/work", "destination": "/#work", "permanent": false },
+    { "source": "/work/", "destination": "/#work", "permanent": false }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -10,7 +14,7 @@
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
         { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
         { "key": "Cross-Origin-Opener-Policy", "value": "same-origin" },
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'sha256-Yl1mWGBvdw5FM0AQsIEi1OARqRn8XDEddAflDIvV+MA='; style-src 'self' 'sha256-BgvIWGmP3AlVam0tpbYrkpldGIoU/wMqJRbnBZQh5/Y='; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" }
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'sha256-Yl1mWGBvdw5FM0AQsIEi1OARqRn8XDEddAflDIvV+MA=' 'sha256-sjgUQAPzb7IXjH6NSuBovIf55ScTHUXZa2838biS8m4='; style-src 'self' 'sha256-BgvIWGmP3AlVam0tpbYrkpldGIoU/wMqJRbnBZQh5/Y='; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" }
       ]
     },
     {

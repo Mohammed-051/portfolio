@@ -1,7 +1,9 @@
 // Case-study text for the featured boards: the key decisions, each with its reason, and the result. Board only: imported by
 // ProjectBoard.tsx (lazy chunk), so none of it weighs on the first load. Facts only, from each project's repo and docs; credit
 // only the owner's part. A featured project without an entry here shows neither section (Climate Controller, high level only: no patent,
-// schematic, layout, pinout, firmware logic or circuit values; SMART-LIFE: no children, learner data or results).
+// PCB schematic, PCB layout, firmware code or logic, or circuit values. Owner-approved exceptions: the 3D render of the board as
+// its hero image, and, from 2026-12-03, the public Wokwi simulator's wiring diagram, its running readings and a close-up of its
+// sensor and relay area. The code view is never shown. SMART-LIFE: no children, learner data or results).
 
 export const CASE = { decisions: "Key decisions", result: "Result", glance: "At a glance", what: "What it is", role: "My role" } as const;
 
@@ -41,10 +43,10 @@ export const CASES: Partial<Record<string, { decisions: string[]; result: string
     decisions: [
       "The fan switches on and off at different temperatures, not one cut-off, so it does not flicker on and off when the room sits near the limit.",
       "Humidity overrides everything else, because in a damp storeroom mould is the bigger risk than heat.",
-      "If the sensor stops reading, the controller stops switching and shows an error, so a bad reading never runs the hardware.",
+      "If the sensor stops reading, the controller stops switching and shows an error, so a bad reading never runs the relay.",
       "The screen always shows why the fan is on, so staff can see what the controller is doing without a laptop.",
     ],
-    result: "Advanced prototype: the design, PCB and paper are done, and tests so far are in simulation. The switching held steady near the limit, and a lost sensor reading stopped the hardware safely. The next step is remote monitoring over Wi-Fi.",
-    glance: "Advanced prototype: tested in simulation, with steady switching and a safe stop when the sensor fails.",
+    result: "Simulated prototype. The PCB is designed and not yet fabricated. Logic tested in the Wokwi simulator. In simulation the switching held steady near the limit, and a lost sensor reading stopped the simulated controller. The next step is remote monitoring over Wi-Fi.",
+    glance: "Simulated prototype: the PCB is designed, not fabricated; logic tested in the Wokwi simulator.",
   },
 };

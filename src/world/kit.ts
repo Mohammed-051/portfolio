@@ -10,7 +10,7 @@ import type { Ctx } from "./core.ts";
 import { fontsFor, handReady } from "./faces.ts";
 
 export type Pair = Record<Mode, Material>;
-export interface Face { render: MeshStandardMaterial; raster: MeshToonMaterial; ensure(m: Mode): void }
+export interface Face { render: MeshStandardMaterial; raster: MeshToonMaterial; ensure(m: Mode): void; redraw(): void }
 
 const faces = new Set<Face>();
 /** Draws every live face for mode m now (both modes' textures exist before the first switch). */
@@ -131,12 +131,15 @@ export function kit(ctx: Ctx) {
       if (import.meta.env.DEV) map.userData["lumaShift"] = (before - meanLuma(c)) / before;
     };
     tint(c);
-    if (early) void fontsFor("render").then(breathe).then(() => {
-      if (!handReady()) return;
+    const paint = () => {
       const c2 = draw("render", rw);
       tint(c2);
       map.image = c2;
       map.needsUpdate = true;
+    };
+    if (early) void fontsFor("render").then(breathe).then(() => {
+      if (!handReady()) return;
+      paint();
       ctx.request();
     });
     const f: Face = {
@@ -150,6 +153,12 @@ export function kit(ctx: Ctx) {
           f.raster.needsUpdate = true;
           ctx.request();
         });
+      },
+      /** Draws again from the same source (a cover arrived); Raster only if its texture already exists, else ensure() draws it fresh. */
+      redraw() {
+        paint();
+        if (f.raster.map) { f.raster.map.image = draw("raster", sw); f.raster.map.needsUpdate = true; }
+        ctx.request();
       },
     };
     f.render.userData["printed"] = f.raster.userData["printed"] = true; // desk.ts keeps objects off these
