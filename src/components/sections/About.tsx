@@ -12,7 +12,7 @@ const LH = 20; // line height of the 12 px typed tag (app.css .sh__hand), in px
  *  (world/about.ts), not here: the card stays text-only. */
 function Portrait() {
   return (
-    <figure className="sh__fig sh__por" aria-hidden="true">
+    <figure className="sh__fig sh__por" role="img" aria-label="Portrait of Mohammed Parvez">
       <div className="por-ink" />
       <img className="por-px" src="/portrait/portrait-px-raster.png" alt="" width={408} height={456} loading="lazy" decoding="async" />
     </figure>

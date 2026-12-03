@@ -39,7 +39,7 @@ export async function create(_o: { signal: AbortSignal; registry: Registry }): P
   }
 
   // Stepped cell cover or reveal, radial when origin is set.
-  function run(phase: "cover" | "reveal", w: WipeOpts): Promise<void> {
+  function run(phase: "cover" | "reveal" | "both", w: WipeOpts, mid?: () => void): Promise<void> {
     if (!g || !ctx || !cv || !cx || instant() || life.signal.aborted) return Promise.resolve();
     const c = cv, x = cx;
     const W = innerWidth, H = innerHeight;
@@ -53,14 +53,16 @@ export async function create(_o: { signal: AbortSignal; registry: Registry }): P
     for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
       th[j * cols + i] = org ? (Math.hypot(i * cell + cell / 2 - org.x, j * cell + cell / 2 - org.y) / maxD) * 0.78 + r() * 0.2 : r() * 0.82;
     }
-    const p = { v: 0 };
+    const both = phase === "both", p = { v: 0 };
+    if (both) th.forEach((t, k) => { th[k] = t / 2; }); // each tile covers at t and clears at t + 0.5
     const draw = () => {
       const q = Math.floor(p.v * 14) / 14; // stepped
+      if (q >= 0.5 && mid) { mid(); mid = undefined; } // swap at the wave's widest, so the new mode is painted before tiles clear
       x.clearRect(0, 0, W, H);
       x.fillStyle = color;
       for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-        const on = q >= th[j * cols + i]!;
-        if ((phase === "cover") === on) x.fillRect(i * cell, j * cell, cell, cell);
+        const t = th[j * cols + i]!, on = q >= t;
+        if (phase === "reveal" ? !on : on && !(both && q >= t + 0.5)) x.fillRect(i * cell, j * cell, cell, cell);
       }
     };
     return new Promise((resolve) => {
@@ -69,7 +71,7 @@ export async function create(_o: { signal: AbortSignal; registry: Registry }): P
       ctx.add(() => g.to(p, {
         v: 1, duration: dur / 1000, ease: "none", onUpdate: draw,
         onComplete: () => {
-          if (phase === "reveal") { // release the full-screen backing store between transitions
+          if (phase !== "cover") { // release the full-screen backing store between transitions
             c.width = c.height = 0;
             canvasBudget.update(c);
             document.body.append(c);
@@ -94,7 +96,12 @@ export async function create(_o: { signal: AbortSignal; registry: Registry }): P
     reveal,
     async transition(swap, w = {}) {
       // a throw in swap still reveals and clears the lock, then propagates
-      try { await cover(w); await swap(); } finally { await reveal(w); }
+      // one pass: tiles cover then clear in the same radial order; swap fires mid-wave (the callback may never run if motion is off)
+      let hit: Promise<void> | undefined;
+      const go = () => (hit ||= (async () => swap())());
+      busy = true;
+      store.set({ transitionLock: true });
+      try { await run("both", w, () => void go().catch(() => {})); await go(); } finally { busy = false; store.set({ transitionLock: false }); }
     },
     get busy() { return busy; },
     destroy() {

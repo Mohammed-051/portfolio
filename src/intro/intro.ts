@@ -169,12 +169,14 @@ async function reveal(root: HTMLElement, calm: boolean): Promise<void> {
   const [n, cap, ln, h, name] = [q(".intro__n"), q(".intro__cap"), q(".intro__ln"), q(".intro__h"), q(".intro__name")];
   const doors = [...root.querySelectorAll<HTMLElement>(".intro__door")];
   const gone = [n, cap, ...doors];
-  root.dataset["ph"] = "sel";
-  h.textContent = "Choose a view.";
-  if (calm) {
+  const sel = () => { root.dataset["ph"] = "sel"; h.textContent = "Choose a view."; };
+  // Phones (one column) and reduced motion: a plain fade, counter gone before the heading changes. The long choreography below
+  // starts late while the main thread builds the scene: counter over the brand, panes still hidden.
+  if (calm || matchMedia("(max-width: 640px)").matches) {
     await Promise.all([...gone, ln].map((el) => el.animate({ opacity: [1, 0] }, { duration: CALM, fill: "forwards" }).finished));
+    sel();
   } else {
-    const col = matchMedia("(max-width: 640px)").matches;
+    sel();
     const on = (el: HTMLElement, kf: Keyframe[] | PropertyIndexedKeyframes, o: KeyframeAnimationOptions) => el.animate(kf, { easing: EASE, fill: "both", ...o }).finished;
     const a = n.getBoundingClientRect(), b = name.getBoundingClientRect();
     const fx: Promise<unknown>[] = [
@@ -183,8 +185,8 @@ async function reveal(root: HTMLElement, calm: boolean): Promise<void> {
       on(name, { opacity: [0, 1] }, { duration: 260, delay: 420, easing: "linear" }),
       on(h, { opacity: [0, 1] }, { duration: 300, delay: 360, easing: "linear" }),
       on(ln, { opacity: [1, 1, 0], offset: [0, 0.8, 1] }, { duration: 1300 }),
-      on(doors[0]!, { transform: ["none", col ? "translateY(-101%)" : "translateX(-101%)"] }, { duration: 950, delay: 260 }),
-      on(doors[1]!, { transform: ["none", col ? "translateY(101%)" : "translateX(101%)"] }, { duration: 950, delay: 260 }),
+      on(doors[0]!, { transform: ["none", "translateX(-101%)"] }, { duration: 950, delay: 260 }),
+      on(doors[1]!, { transform: ["none", "translateX(101%)"] }, { duration: 950, delay: 260 }),
     ];
     root.querySelectorAll<HTMLElement>(".intro__pane").forEach((pane, i) => {
       const raster = pane.dataset["m"] === "raster";

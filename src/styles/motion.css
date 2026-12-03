@@ -12,6 +12,7 @@ html.calm *, html.calm ::before, html.calm ::after { transition-duration: 0s !im
 .cur { position: fixed; left: 0; top: 0; z-index: 1000; pointer-events: none; transition: opacity var(--duration-fast); }
 .cur.off, .cur[data-state="text"] { opacity: 0; }
 .has-cur, .has-cur :is(a, button, label, summary, [role="button"]) { cursor: none; }
+.has-cur :is(.nv, .mchip) :is(a, button), .has-cur .mchip { cursor: pointer; }
 /* Drag targets set grab in work.css and bench.css; the ring and label stand in for it, so one cursor shows. */
 :root.has-cur :is(.wk__grip, .wk__world, .wk__hit, .bench__handle):is(*, :active) { cursor: none; }
 .has-cur :is(input, textarea, select, [contenteditable="true"], dialog[open], dialog[open] *) { cursor: revert; }

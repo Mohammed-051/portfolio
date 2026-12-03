@@ -72,6 +72,9 @@
   @media (hover: hover) { .link:hover { color: var(--color-bone-100); text-decoration-color: var(--color-ember); } } /* touch: no sticky hover */
   .link:active { color: var(--color-ember); }
   .link[aria-current="true"] { color: var(--color-bone-100); }
+  /* Short text links: an invisible pad lifts the hit area past 24px without moving the layout. */
+  .ftr-fine__a, .hero__cta a { position: relative; }
+  :is(.ftr-fine__a, .hero__cta a, .nv__name)::before { content: ""; position: absolute; inset: -10px 0; }
 
   /* Touch targets: at least 44px on phones and tablets without changing the type. */
   @media (max-width: 1023px) {
@@ -154,6 +157,8 @@
   }
   .hero > .hero__meta { position: absolute; left: var(--g); top: calc(var(--nav-h) + 32px); display: grid; gap: 0; line-height: 1.6; color: var(--ink-2); }
   @media (max-width: 760px) { .hero > .hero__meta { top: calc(var(--nav-h) + 16px); line-height: 1.5; } }
+  /* Narrow, near-square windows still use the desktop hero: the role column reaches the top left, so the rows move right. */
+  @media (min-width: 761px) and (max-width: 960px) and (min-aspect-ratio: 5/6) { .hero > .hero__meta { left: auto; right: var(--g); justify-items: end; } }
 
   /* Portrait: the full frame at its own ratio on the axis, every pixel shown (no fade, mask band or clipping parent). */
   .hero > .hero__portrait { position: absolute; inset: 0; pointer-events: none; }
@@ -231,7 +236,7 @@
      inlined. Enhanced: hidden until drawn (rr/signature.ts adds .is-drawn), with a CSS net that shows it after 10 s. */
   .hero__measure { position: relative; }
   .hero__sig { position: absolute; z-index: -1; left: 50%; top: calc(var(--ph) * (0.3 - var(--nt))); translate: -50% -50%; width: min(64vw, 130svh); aspect-ratio: 774 / 522; pointer-events: none; color: var(--rule); }
-  @media (max-width: 760px), (max-aspect-ratio: 5/6) { .hero__sig { width: 118vw; } }
+  @media (max-width: 760px), (max-aspect-ratio: 5/6) { .hero__sig { width: 80vw; } } /* inside the viewport, clear of the nav and location rows */
   .hero__sig :is(img, svg) { display: block; width: 100%; height: 100%; }
   .hero__sig img { opacity: .2; }
   :root[data-mode="raster"] .hero__sig img { filter: invert(1); } /* an <img> cannot inherit currentColor */

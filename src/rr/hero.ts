@@ -140,11 +140,12 @@ export async function create(o: {
     const put = (x: number, y: number) => { if (target) { qx(x); qy(y); } else { qx(x, x); qy(y, y); } };
     if (matchMedia("(pointer: fine)").matches) {
       addEventListener("pointermove", (e) => {
-        if (e.pointerType !== "mouse") return;
+        if (e.pointerType !== "mouse" || !(e.movementX || e.movementY)) return; // a move event with no movement is the browser reporting a parked pointer
         put(e.clientX, e.clientY);
         const r = host.getBoundingClientRect();
         const over = e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom;
-        setLens(over && !document.querySelector("dialog[open]") ? size() : 0);
+        // closed over the nav and the mode chip, so it never sits on a control
+        setLens(over && !(e.target as Element).closest?.(".nv,.mchip") && !document.querySelector("dialog[open]") ? size() : 0);
       }, { passive: true, signal });
       document.documentElement.addEventListener("pointerleave", () => setLens(0), { signal });
     }

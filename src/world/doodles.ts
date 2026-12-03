@@ -185,10 +185,11 @@ const ARTS: Record<string, { w: number; h: number; draw(p: Pen): void }> = {
   // glancing right toward the tablet, one red yarn ball. Painter's order: each part's fill, then its rim, so the head hides the ear bases.
   cat: { w: 360, h: 300, draw(p) {
     const ell = (cx: number, cy: number, rx: number, ry: number) => Array.from({ length: 8 }, (_, i) => [cx + rx * Math.cos(i * Math.PI / 4), cy + ry * Math.sin(i * Math.PI / 4)] as Pt);
-    p.rim(p.blob([[60, 215], [70, 178], [120, 158], [200, 152], [260, 165], [298, 200], [305, 245], [280, 264], [180, 270], [90, 268], [58, 248]], CAT));
-    p.rim(p.blob([[300, 252], [288, 278], [240, 286], [170, 288], [100, 286], [60, 280], [48, 268], [66, 262], [110, 268], [170, 270], [240, 268], [274, 260]], CAT)); // tail curled round the front
-    p.rim(p.blob([[92, 98], [86, 70], [83, 40], [104, 58], [126, 84]], CAT)); p.rim(p.blob([[192, 98], [198, 70], [201, 40], [180, 58], [158, 84]], CAT)); // ears
-    p.rim(p.blob(ell(142, 128, 65, 50), CAT));
+    const F = p.raster ? "#0000" : CAT; // Raster: outline only, a filled body thresholds to a black blob
+    p.rim(p.blob([[60, 215], [70, 178], [120, 158], [200, 152], [260, 165], [298, 200], [305, 245], [280, 264], [180, 270], [90, 268], [58, 248]], F));
+    p.rim(p.blob([[300, 252], [288, 278], [240, 286], [170, 288], [100, 286], [60, 280], [48, 268], [66, 262], [110, 268], [170, 270], [240, 268], [274, 260]], F)); // tail curled round the front
+    p.rim(p.blob([[92, 98], [86, 70], [83, 40], [104, 58], [126, 84]], F)); p.rim(p.blob([[192, 98], [198, 70], [201, 40], [180, 58], [158, 84]], F)); // ears
+    p.rim(p.blob(ell(142, 128, 65, 50), F));
     for (const x of [116, 168]) { // eyes about 0.3 of the 130 head width, pupil and glint toward the tablet
       if (p.raster) { p.blob(ell(x, 130, 25, 27), p.ink); p.blob(ell(x + 7, 132, 13, 14), CAT); continue; } // Raster: bigger solid eyes, no glint
       p.blob(ell(x, 130, 19, 21), p.ink); p.blob(ell(x + 6, 132, 10, 11), CAT); p.blob(ell(x + 9, 127, 3.5, 3.5), p.ink);

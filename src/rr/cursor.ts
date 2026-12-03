@@ -17,6 +17,7 @@ function read(t: EventTarget | null, y: number): [State, string] {
   const world = t.closest("[data-world-hit]");
   if (world?.closest("#work")) return ["drag", named || UI.cursor.drag];
   if (world?.closest("#lab")) return ["expand", named || UI.cursor.view];
+  if (t.closest(".nv, .mchip")) return ["text", ""]; // nav and mode toggle: dot steps aside, native pointer shows (motion.css)
   if (t.closest(":disabled, [aria-disabled='true']")) return ["disabled", ""];
   // The picker: a live pane picks its side anywhere below the top bar (intro.ts), so the whole pane is a target.
   if (t.closest(".intro__pane:not([inert])") && y > (document.querySelector(".intro__top")?.getBoundingClientRect().bottom ?? 0)) return ["select", ""];
@@ -59,7 +60,8 @@ function mount(): Dot | null {
 
   const opts = { passive: true, signal: life.signal };
   addEventListener("pointermove", (e) => {
-    if (e.pointerType !== "mouse") return;
+    // The browser's synthetic move (layout shifted under a still pointer) has no movement: not a real move.
+    if (e.pointerType !== "mouse" || (!seen && !e.movementX && !e.movementY)) return;
     tx = e.clientX; ty = e.clientY;
     if (!seen || store.get().motion !== "full") { seen = true; x = tx; y = ty; paint(); }
     else if (!raf) raf = requestAnimationFrame(step);

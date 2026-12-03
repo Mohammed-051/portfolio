@@ -70,9 +70,9 @@ export function Hero() {
   // Lines rise from their clip boxes (data-rr-rise); meta and role drift (data-rr-parallax): rr/hero.ts.
   return (
     <section ref={hero} id="top" aria-label="Introduction" className="hero isolate">
-      {/* Portrait. Decorative: the name is the identity. Engine draws it in GL and adds
+      {/* Portrait, announced once here (the GL canvas and the layers inside are hidden from assistive tech). Engine draws it in GL and adds
           .por-ok; until then, and without WebGL, these CSS layers show the same treatment. */}
-      <div className="hero__portrait" aria-hidden="true">
+      <div className="hero__portrait" role="img" aria-label={`Portrait of ${SITE.name}`}>
         <div className="hero__portrait-box">
           <div className="por-ink" />
           <img className="por-px" src="/portrait/portrait-px-raster.png" alt="" width={408} height={456} decoding="async" />
