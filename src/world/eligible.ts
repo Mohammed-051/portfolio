@@ -27,5 +27,6 @@ export function tier(): Tier {
 }
 
 /** Phones load the world on the first scroll, tap or key, not at idle after the hero: three.js and the desk model are about
- *  600 KB, which on a phone's network and CPU would hold back the picker and the hero's first seconds. */
-export const deferred = () => tier() === "phone";
+ *  600 KB, which on a phone's network and CPU would hold back the picker and the hero's first seconds. Reduced motion
+ *  (html.calm) waits the same way: nothing 3D is fetched for a visitor who has not yet touched the page. */
+export const deferred = () => tier() === "phone" || document.documentElement.classList.contains("calm");

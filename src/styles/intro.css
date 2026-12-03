@@ -42,7 +42,8 @@ div.intro :is(.intro__pane, .intro__pane *, .intro__snd) { cursor: pointer; }
 .intro__door { position: absolute; z-index: 2; inset: 0 50% 0 0; background: var(--paper); }
 .intro__door + .intro__door { inset: 0 0 0 50%; }
 .intro__ln { position: absolute; z-index: 3; left: calc(50% - 1px); top: 0; bottom: 0; width: 1px; background: #EBE7DD; mix-blend-mode: difference; transform: scaleY(var(--p, 0)); transform-origin: 50% 0; pointer-events: none; }
-.intro__n { position: absolute; z-index: 3; right: calc(50% + clamp(12px, 2vw, 32px)); bottom: clamp(16px, 4vh, 48px); color: var(--ink); font: var(--name-weight) clamp(7rem, 26vw, 26rem)/0.8 var(--font-name); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; transform-origin: 0 0; pointer-events: none; }
+.intro__n { position: absolute; z-index: 3; right: calc(50% + clamp(12px, 2vw, 32px)); bottom: clamp(16px, 4vh, 48px); color: var(--ink); font: var(--name-weight) clamp(7rem, 26vw, 26rem)/0.8 var(--font-name); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; transform-origin: 0 0; pointer-events: none; min-inline-size: 1.43em; text-align: right; }
+:root[data-mode="render"] .intro__n { min-inline-size: 1.88em; } /* "100%" wide per face: no box shift at 10, 100, font swap */
 .intro__n::after { content: "%"; font-size: 0.18em; letter-spacing: 0; vertical-align: 0.9em; margin-left: 0.15em; }
 .intro__cap { position: absolute; z-index: 3; left: calc(50% + clamp(12px, 2vw, 32px)); bottom: clamp(16px, 4vh, 48px); max-width: 40vw; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; color: var(--ink); font: 500 0.6875rem/1.4 "JetBrains Mono Variable", ui-monospace, monospace; opacity: 0.7; pointer-events: none; }
 html.calm .intro__pane { flex-grow: 1 !important; }
@@ -52,7 +53,7 @@ html.calm .intro__pane { flex-grow: 1 !important; }
   .intro__door { inset: 0 0 50% 0; }
   .intro__door + .intro__door { inset: 50% 0 0 0; }
   .intro__ln { left: 0; right: 0; top: calc(50% - 1px); bottom: auto; width: auto; height: 1px; transform: scaleX(var(--p, 0)); transform-origin: 0 50%; }
-  .intro__n { right: auto; left: var(--g, 20px); font-size: clamp(6rem, 38vw, 12rem); }
+  .intro__n { right: auto; left: var(--g, 20px); font-size: clamp(6rem, 38vw, 12rem); text-align: left; }
   .intro__cap { left: var(--g, 20px); bottom: auto; top: calc(50% + 12px); max-width: 80vw; }
   .intro__pane { padding-top: 24px; gap: 12px; }
   .intro__pane:first-of-type { padding-top: 104px; }

@@ -193,7 +193,9 @@ export function mountWorld(stage: HTMLElement): () => void {
   const wake = new AbortController();
   const later = () => {
     const go = () => { if (store.get().booted) { wake.abort(); void start(); } };
-    for (const ev of ["scroll", "wheel", "pointerdown", "keydown"]) addEventListener(ev, go, { passive: true, signal: wake.signal });
+    // A case-study or hash link jumps the page itself on boot: that scroll is no interaction, the gestures still are.
+    const jump = location.pathname.startsWith("/work/") || !!location.hash;
+    for (const ev of [...(jump ? [] : ["scroll"]), "wheel", "pointerdown", "keydown"]) addEventListener(ev, go, { passive: true, signal: wake.signal });
   };
   const arm = deferred() ? later : schedule;
   if (store.get().booted) arm();
