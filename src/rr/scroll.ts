@@ -34,7 +34,11 @@ export async function goTo(id: string, o: { immediate?: boolean } = {}): Promise
     const t = resolveTarget(id);
     if (!t) return;
     const immediate = o.immediate === true;
+    const fresh = !!t.section && !document.getElementById(t.section)?.hasAttribute("data-ready");
     if (t.section) await loadThrough(t.section);
+    // A section that just mounted grows in this frame: paint that frame before the jump, or the browser counts the growth
+    // as a shift of everything below it (About on a cold /work/ link). 100 ms cap: a hidden tab never gets a frame.
+    if (fresh) await Promise.race([new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))), wait(100)]);
     const refresh = registry.get("refresh");
     if (refresh) {
       refresh.request("layout");
