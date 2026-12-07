@@ -341,7 +341,7 @@ export function createAboutStation(ctx: Ctx, section: HTMLElement): Station {
 
   return withDesk(ctx, [{ prop: "loupe", x: LOOK.x - 2.1, y: LOOK.y - 1.0, turn: 0 }, clip], {
     rest,
-    mark: () => section.getBoundingClientRect().top,
+    mark: (vh) => 0.25 * vh + 1.8 * (section.getBoundingClientRect().top - 0.5 * vh), // as sign.ts: lands as the top reaches mid-screen, half the transit
     slot: () => section.querySelector(".world-slot"),
     frame(dt, _now, f) { // the camera orbit, the light parallax, the sheets' fan-in and their hover are its only motion
       const busy = pose(dt, f);

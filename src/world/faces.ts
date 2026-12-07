@@ -121,15 +121,16 @@ function cropTo(g: CanvasRenderingContext2D, img: ImageBitmap, dx: number, dy: n
   g.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, dx, dy, dw, dh);
 }
 
-/** A title set on a grid of 8 px cells: drawn small in mono, thresholded to 1 bit, scaled up without smoothing
- *  (a coarse bitmap survives Raster's dither, fine type does not). x, y, W in logical px, gh in cells. */
-function bitTitle(g: CanvasRenderingContext2D, mono: string, text: string, x: number, y: number, W: number, gh: number, from: number) {
-  const CELL = 8, gw = W / CELL;
+/** A title set on a grid of 8 px cells (o.cell): drawn small in mono, thresholded to 1 bit, scaled up without smoothing
+ *  (a coarse bitmap survives Raster's dither, fine type does not). x, y, W in logical px, gh in cells; o.min the smallest
+ *  size in cells, o.color tints the bits (default black). One line sits with its baseline 5 cells below y. */
+function bitTitle(g: CanvasRenderingContext2D, mono: string, text: string, x: number, y: number, W: number, gh: number, from: number, o: { cell?: number; min?: number; color?: string } = {}) {
+  const CELL = o.cell ?? 8, gw = Math.floor(W / CELL);
   const b = document.createElement("canvas");
   b.width = gw;
   b.height = gh;
   const bg = b.getContext("2d", { willReadFrequently: true })!;
-  const { s, lines } = fit(bg, text, (z) => `800 ${z}px ${mono}`, from, 7, gw, gh, 1.15);
+  const { s, lines } = fit(bg, text, (z) => `800 ${z}px ${mono}`, from, o.min ?? 7, gw, gh, 1.15);
   bg.fillStyle = "#000";
   bg.textBaseline = "alphabetic";
   const lh = Math.round(s * 1.15), y0 = Math.round((gh - lh * lines.length) / 2 + s * 0.8);
@@ -137,8 +138,9 @@ function bitTitle(g: CanvasRenderingContext2D, mono: string, text: string, x: nu
   const img = bg.getImageData(0, 0, gw, gh);
   for (let i = 3; i < img.data.length; i += 4) img.data[i] = img.data[i]! >= 110 ? 255 : 0;
   bg.putImageData(img, 0, 0);
+  if (o.color) { bg.globalCompositeOperation = "source-in"; bg.fillStyle = o.color; bg.fillRect(0, 0, gw, gh); }
   g.imageSmoothingEnabled = false;
-  g.drawImage(b, x, y, W, gh * CELL);
+  g.drawImage(b, x, y, gw * CELL, gh * CELL);
 }
 
 /** The plate with its cover: the cover over a title strip (kind, title, number and year). Raster sets the cover on the
@@ -168,13 +170,9 @@ function drawCovered(g: CanvasRenderingContext2D, item: WorkItem, cover: ImageBi
     g.strokeStyle = p.ink;
     g.lineWidth = 6;
     g.strokeRect(L, y, W, h);
-    g.fillStyle = p.ink;
-    g.font = `700 34px ${f.mono}`;
-    g.fillText(item.kind.toUpperCase(), L, 446, W);
+    bitTitle(g, f.mono, item.kind.toUpperCase(), L, 406, W, 7, 6, { min: 5, color: p.ink }); // small labels on the same 1-bit grid: antialiased 30 to 34 px type dithers to noise
     bitTitle(g, f.mono, item.title.toUpperCase(), L, 462, W, 12, 10);
-    g.font = `700 30px ${f.mono}`;
-    g.fillStyle = p.mute;
-    g.fillText(label, L, 614);
+    bitTitle(g, f.mono, label, L, 574, 400, 7, 6, { min: 5, color: p.ink2 });
     return true;
   }
   cropTo(g, cover, L, y, W, h);
@@ -214,15 +212,11 @@ export function drawFace(item: WorkItem, mode: Mode, w: number, cover?: ImageBit
   g.textBaseline = "alphabetic";
   if (mode === "raster") {
     // Raster draws the scene at a third of the resolution: a coarse bitmap title survives the dither, fine type does not.
-    g.fillStyle = p.ink;
-    g.font = `700 48px ${f.mono}`;
-    g.fillText(item.kind.toUpperCase(), L, 120, W); // the kind, not a number
+    bitTitle(g, f.mono, item.kind.toUpperCase(), L, 80, W, 7, 6, { min: 5, color: p.ink }); // the kind, not a number
     g.fillStyle = p.rule;
     g.fillRect(L, 152, W, 8);
     bitTitle(g, f.mono, t.toUpperCase(), L, 184, W, 46, 16);
-    g.font = `700 30px ${f.mono}`;
-    g.fillStyle = p.mute;
-    g.fillText(label, L, 604);
+    bitTitle(g, f.mono, label, L, 564, 400, 7, 6, { min: 5, color: p.ink2 });
     return c;
   }
   g.fillStyle = p.ink2;
@@ -308,7 +302,7 @@ export function drawPeek(item: WorkItem, mode: Mode, w: number): HTMLCanvasEleme
 
 /** A plain paper card (Lab tray, sign-off stack): the kind on top, a title, an honest chip on dummy entries.
  *  `n` is accepted and not printed: no numbers on faces. */
-export function drawCard(o: { n?: string; kind?: string; title: string; chip?: boolean; big?: boolean }, mode: Mode, w: number, ratio = 1.6): HTMLCanvasElement {
+export function drawCard(o: { n?: string; kind?: string; title: string; chip?: boolean; big?: boolean; bit?: boolean }, mode: Mode, w: number, ratio = 1.6): HTMLCanvasElement {
   const p = INK[mode], f = FONT[mode], H = Math.round(1024 / ratio);
   const c = document.createElement("canvas");
   c.width = w;
@@ -317,22 +311,29 @@ export function drawCard(o: { n?: string; kind?: string; title: string; chip?: b
   g.scale(w / 1024, w / 1024);
   g.fillStyle = p.bg;
   g.fillRect(0, 0, 1024, H);
-  const L = 64, R = 960, W = R - L, raster = mode === "raster";
+  const L = 64, R = 960, W = R - L, raster = mode === "raster", bit = raster && o.bit;
   g.fillStyle = p.ink2;
   g.font = small(mode, 500, raster ? 64 : 34);
-  if (o.kind) { if (raster) g.fillText(o.kind.toUpperCase(), L, 120, W); else put(g, mode, o.kind.toUpperCase(), L, 96); }
+  if (o.kind) {
+    if (bit) bitTitle(g, f.mono, o.kind.toUpperCase(), L, 58, W, 7, 6, { cell: 12, min: 5, color: p.ink2 });
+    else if (raster) g.fillText(o.kind.toUpperCase(), L, 120, W);
+    else put(g, mode, o.kind.toUpperCase(), L, 96);
+  }
   g.fillStyle = p.rule;
   g.fillRect(L, raster ? 156 : 124, W, raster ? 8 : 2);
-  const from = o.big ? 200 : raster ? 120 : 92, t = raster ? o.title.toUpperCase() : o.title, font = (z: number) => `${f.dw} ${z}px ${f.display}`;
-  const at = predictWrap(g, t, font(from), W);
-  let guess = from;
-  while (guess > 40) { const p = at(guess / from); if (p.n <= 2 && p.widest <= W) break; guess -= 4; }
-  const s = largest(from, 37, 4, guess, (z) => { g.font = font(z); const ls = wrap(g, t, W); return ls.length <= 2 && ls.every((l) => g.measureText(l).width <= W); });
-  g.font = font(s);
-  const lines = wrap(g, t, W);
-  g.fillStyle = p.ink;
-  const y0 = H - 72 - (o.chip ? 70 : 0) - (Math.min(2, lines.length) - 1) * s * 1.04;
-  lines.slice(0, 2).forEach((ln, k) => put(g, mode, ln, L, y0 + k * s * 1.04, 0.5));
+  if (bit) bitTitle(g, f.mono, o.title.toUpperCase(), L, 184, W, o.chip ? 28 : 34, 14, { cell: 12, min: 5, color: p.ink }); // 12 px cells, about a texel at 1440: Doto dots and 64 px type decimate to noise on a card this small
+  else {
+    const from = o.big ? 200 : raster ? 120 : 92, t = raster ? o.title.toUpperCase() : o.title, font = (z: number) => `${f.dw} ${z}px ${f.display}`;
+    const at = predictWrap(g, t, font(from), W);
+    let guess = from;
+    while (guess > 40) { const p = at(guess / from); if (p.n <= 2 && p.widest <= W) break; guess -= 4; }
+    const s = largest(from, 37, 4, guess, (z) => { g.font = font(z); const ls = wrap(g, t, W); return ls.length <= 2 && ls.every((l) => g.measureText(l).width <= W); });
+    g.font = font(s);
+    const lines = wrap(g, t, W);
+    g.fillStyle = p.ink;
+    const y0 = H - 72 - (o.chip ? 70 : 0) - (Math.min(2, lines.length) - 1) * s * 1.04;
+    lines.slice(0, 2).forEach((ln, k) => put(g, mode, ln, L, y0 + k * s * 1.04, 0.5));
+  }
   if (o.chip) {
     g.font = small(mode, 500, raster ? 44 : 28);
     const cw = g.measureText(UI.dummy).width + 32;

@@ -43,7 +43,7 @@ export function createLabStation(ctx: Ctx, section: HTMLElement): Station {
 
   const cardG = K.card(CW, CH, CT, 0.025), edge = K.edge(0xe9e5dc, 0xb8b3a7);
   const shadow = K.contact(TW + 0.9, TH + 0.8, LOOK.x, LOOK.y);
-  const faces = LAB.map((x) => K.face((m, w) => drawCard({ n: x.n, kind: x.kind, title: x.title, chip: !!x.dummy }, m, w), 640, 384));
+  const faces = LAB.map((x) => K.face((m, w) => drawCard({ n: x.n, kind: x.kind, title: x.title, chip: !!x.dummy, bit: true }, m, w), 640, 384));
   const cards = LAB.map((_, i) => {
     const c = new Mesh(cardG);
     const col = i % COLS, row = Math.floor(i / COLS);
@@ -128,7 +128,7 @@ export function createLabStation(ctx: Ctx, section: HTMLElement): Station {
     { prop: "eraser", x: LOOK.x - TW / 2 + 0.39, y: LOOK.y - TH / 2 - 0.515, turn: 15 },
   ], {
     rest,
-    mark: () => section.getBoundingClientRect().top,
+    mark: (vh) => 0.25 * vh + 1.8 * (section.getBoundingClientRect().top - 0.5 * vh), // as sign.ts and about.ts
     slot: () => section.querySelector(".world-slot"),
     frame,
     setMode(m: Mode) {

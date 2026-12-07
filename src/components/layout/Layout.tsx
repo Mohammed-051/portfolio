@@ -27,23 +27,30 @@ function NavLinks({ current, big, onPick }: { current: string | null; big?: bool
   );
 }
 
+// A media query as a hook; subscribe and read are made once per query, so React keeps one listener.
+const media = (s: string) => {
+  const q = matchMedia(s);
+  const sub = (cb: () => void) => { q.addEventListener("change", cb); return () => q.removeEventListener("change", cb); };
+  return () => useSyncExternalStore(sub, () => q.matches);
+};
 // Links and keys sit in the bar from 1024 px, in the menu below it: one instance, never both.
-const WIDE = "(min-width: 1024px)";
-const onWide = (cb: () => void) => { const q = matchMedia(WIDE); q.addEventListener("change", cb); return () => q.removeEventListener("change", cb); };
-const useWide = () => useSyncExternalStore(onWide, () => matchMedia(WIDE).matches);
+const useWide = media("(min-width: 1024px)");
+// The Motion key shows only while the OS asks for reduced motion.
+const useReduce = media("(prefers-reduced-motion: reduce)");
 
 const [A = "", B = ""] = SITE.brand.split(" & ");
 
 function Header() {
   const current = useRRStore((s) => s.currentSection);
   const wide = useWide();
+  const reduce = useReduce();
   const head = useRef<HTMLElement>(null);
   const menu = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   // The label keeps the last section through the gaps between sections.
   const [last, setLast] = useState("top");
   if (current && current !== last) setLast(current);
-  const label = SECTIONS.find((s) => s.id === last)?.title ?? UI.rail.top;
+  const label = SECTIONS.find((s) => s.id === last)?.title; // none until a section is reached
 
   useEffect(() => {
     const el = head.current!;
@@ -79,6 +86,7 @@ function Header() {
   const keys = (
     <div className="nv__ctl">
       <SoundToggle />
+      {reduce && <MotionToggle />}
     </div>
   );
 
@@ -89,7 +97,7 @@ function Header() {
         <span className="nv__t" aria-hidden="true">
           {A[0]}<span className="nv__x"><span>{A.slice(1)}</span></span>{" & "}{B[0]}<span className="nv__x"><span>{B.slice(1)}</span></span>
           <span className="nv__sec">
-            <span key={label}>{"• "}{label}</span>
+            {label && <span key={label}>{"• "}{label}</span>}
           </span>
         </span>
       </a>
@@ -178,6 +186,20 @@ function SoundToggle() {
   return (
     <button type="button" className="nv__k" aria-pressed={on} data-sfx="key" onClick={() => store.set({ sound: on ? "off" : "on" })}>
       {UI.sound.label}
+      <span className="nv__v">{on ? UI.sound.on : UI.sound.off}</span>
+    </button>
+  );
+}
+
+/** MOTION key (OS reduced motion only): stores rr-motion, then reloads so the prepaint picks the tier; rr-y keeps the scroll place. */
+function MotionToggle() {
+  const on = !document.documentElement.classList.contains("calm"); // under OS reduce, calm is absent only when opted in
+  const flip = () => {
+    try { if (on) localStorage.removeItem("rr-motion"); else localStorage.setItem("rr-motion", "on"); location.reload(); } catch { /* storage blocked: nothing to reload into */ }
+  };
+  return (
+    <button type="button" className="nv__k" aria-pressed={on} data-sfx="key" onClick={flip}>
+      {UI.motion.label}
       <span className="nv__v">{on ? UI.sound.on : UI.sound.off}</span>
     </button>
   );

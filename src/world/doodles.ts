@@ -25,7 +25,7 @@ export const SPOTS = [
   { at: "contact", x: 0.6, y: -25.85, turn: 3, w: 0.9, art: "night" }, // above the card, inside the lamp pool, left of the clip (1.9, -26.4)
   { at: "about", x: 4.25, y: -7.95, turn: 8, w: 1.15, art: "cat" }, // in the lit window patch left of the sheets, below the Zzz (the far desk sits in the mullion shade)
   { at: "about", x: 4.04, y: -11.73, turn: -8, w: 1.0, art: "tap" }, // the arrow aims at the tablet (4.65, -12.42)
-  { at: "lab", x: -4.0, y: -20.2, turn: 3, w: 0.85, art: "bench" }, // under the tray, between it and the pens, arrow up at the cards
+  { at: "lab", x: -4.55, y: -19.75, turn: 3, w: 0.85, art: "bench" }, // just under the 2-card tray (y -19.43), arrow tip at x -4.9 under L.02; on screen about 1180, 680 at 1440 x 900: well above the mode chip
   { at: "contact", x: -0.5, y: -26.05, turn: 2, w: 1.1, art: "copy" }, // above the card's top-left in the lamp pool, arrow down to the email tile
 ];
 

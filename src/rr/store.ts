@@ -72,8 +72,8 @@ function write(patch: Partial<RRState>) {
   any.forEach((fn) => fn());
 }
 
-const storedMode = () => {
-  try { return localStorage.getItem("rr-mode"); } catch { return null; }
+const storedMode = (k = "rr-mode") => {
+  try { return localStorage.getItem(k); } catch { return null; }
 };
 
 export const store = {
@@ -101,7 +101,8 @@ dark.addEventListener("change", (e) => { if (!storedMode()) write({ mode: e.matc
 pinMq.addEventListener("change", () => write({ layout: layoutNow() }));
 // Tiers: OS reduce-on applies live; reduce-off waits for the next load.
 matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", (e) => {
-  if (!e.matches) return;
+  // An opted-in visitor (nav Motion key, same key the prepaint reads) stays on full motion.
+  if (!e.matches || storedMode("rr-motion") === "on") return;
   html.classList.remove("enhanced", "pre");
   html.classList.add("calm");
   write({ motion: "reduced", layout: "stack" });

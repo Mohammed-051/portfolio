@@ -17,16 +17,20 @@
 /* The way into the board without the 3D cards: under the line, an underlined key with an arrow, in ink with a red rule. */
 .wk__open { display: inline-block; align-self: flex-start; min-height: 44px; margin-block: -8px; padding: 0; line-height: 44px; cursor: pointer; color: var(--ink); text-decoration-color: var(--signal); }
 .wk__open::after { content: "\a0\2192" / ""; }
-/* The archive: the projects after the four case studies, under one label (Work.tsx), as text rows. Each folds to its row;
-   the toggle opens the overview, facts and link (Work.tsx Archive). */
-.wk__tog { display: inline-block; align-self: flex-start; min-height: 44px; margin-block: -8px; padding: 0; line-height: 44px; cursor: pointer; text-decoration-color: currentColor; }
-.wk__tog::after { content: "\a0+" / ""; } /* inline, so the underline runs on under the sign */
-.wk__tog[aria-expanded="true"]::after { content: "\a0\2212" / ""; }
-.wk__fold { display: flex; flex-direction: column; gap: 12px; }
-.wk__fold[hidden] { display: none; }
+/* The archive: the projects after the four case studies, under one label (Work.tsx), as text rows. The row header is the
+   toggle (like a featured row); a drawn plus at its right turns to a cross when it is open (Work.tsx Archive). */
+.wk--arch .wk__row > button { position: relative; padding-right: 28px; }
+.wk__pm {
+  position: absolute; top: 7px; right: 2px; width: 12px; height: 12px; color: var(--mute); transition: rotate var(--duration-fast), color var(--duration-fast);
+  background: linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat, linear-gradient(currentColor, currentColor) center / 1px 100% no-repeat;
+}
+.wk__row > button[aria-expanded="true"] .wk__pm { rotate: 45deg; color: var(--ink); }
+@media (hover: hover) { .wk__row > button:hover .wk__pm { color: var(--signal); } }
+:root[data-mode="raster"] .wk__pm { transition: none; }
+@media (min-width: 900px) { .hd-l { display: none; } } /* SectionHead (parts.tsx): the heading under the rule names the section */
 .wk__group { margin: 0; padding: 40px 0 12px; border-top: 1px solid var(--rule); color: var(--mute); }
 .wk--feat .wk__title { font-size: var(--text-lead); line-height: var(--text-lead--line-height); }
-.wk--arch .wk__row { padding: 2px 0; } /* the 44 px tap height is the toggle under it */
+.wk--arch .wk__row { padding: 2px 0; } /* the 44 px tap height is the row's own button */
 .wk--arch .wk__title { font-size: var(--text-body); }
 .wk--arch .wk__detail { padding-bottom: 20px; }
 /* Stack: a featured project is a cover card, one real link to its address (Work.tsx Detail). */
@@ -131,19 +135,29 @@
     grid-template-columns: minmax(0, 1fr);
     padding: 24px 40px 48px;
   }
-  /* A panel taller than the room under the nav is a window (panels.ts): capped, its contents scroll with the page. */
-  :root:is(.has-world, .world-wait) :is(#about, #lab) .wcard[data-window] { height: var(--panel-h); overflow: hidden; }
+  /* A panel taller than the room under the nav is a window (panels.ts): capped, its contents scroll with the page. The text
+     dissolves under a short paper fade at the top and foot instead of being sliced; the paper edge stays crisp. The fades are
+     sticky inside the window (its scrollTop moves the content, panels.ts); net-zero margins keep the content height unchanged;
+     1 px in from the edge so the Raster outline stays whole. */
+  :root:is(.has-world, .world-wait) :is(#about, #lab) .wcard[data-window] {
+    height: var(--panel-h); overflow: hidden;
+  }
+  :root:is(.has-world, .world-wait) :is(#about, #lab) .wcard[data-window]::before,
+  :root:is(.has-world, .world-wait) :is(#about, #lab) .wcard[data-window]::after { content: ""; grid-column: 1 / -1; position: sticky; z-index: 1; pointer-events: none; background: inherit; }
+  :root:is(.has-world, .world-wait) :is(#about, #lab) .wcard[data-window]::before { top: -23px; height: 40px; margin: -23px 0 -17px; mask-image: linear-gradient(#000 24px, transparent); }
+  :root:is(.has-world, .world-wait) :is(#about, #lab) .wcard[data-window]::after { bottom: -47px; height: 87px; margin: -40px 0 -47px; mask-image: linear-gradient(transparent, #000 40px); }
   :root:is(.has-world, .world-wait) #about .wcard { animation: none; } /* the hand-over owns the panel's translate (motion.css drift) */
   :root:is(.has-world, .world-wait)[data-mode="raster"] :is(#work .wk__sheet, #about .wcard, #lab .wcard) { outline: 1px solid var(--rule); outline-offset: -1px; }
   :root:is(.has-world, .world-wait) :is(#work, #about, #lab) :is([class*="col-span"], [class*="col-start"]) { grid-column: 1 / -1; }
   /* Transit bays: the table travels between the cards; the last bay holds the sign-off before Contact. About's bay runs
      50vh past Lab's top (Lab pulls up by as much), so About stays stuck past mid-transit, where its fade ends and where
-     reduced motion cuts; same offsets as before. */
-  :root:is(.has-world, .world-wait) #about { margin-top: 45vh; }
+     reduced motion cuts. Each bay is its panel's window travel plus 75vh / 25vh: the panel's contents have just finished
+     scrolling when the next transit starts (its mark at 1 vh: Contact's top, and Lab's with the 1.8 slope in about.ts and
+     lab.ts), so nothing stands idle between the last line and the hand-over. Work's gap above About is 35vh for the same reason. */
+  :root:is(.has-world, .world-wait) #about { margin-top: 35vh; }
   :root:is(.has-world, .world-wait) #lab { margin-top: -50vh; }
-  :root:is(.has-world, .world-wait) #about .wbay { display: block; height: calc(95vh + var(--panel-travel, 0px)); }
-  /* The sign-off transit starts as Contact enters (sign.ts), so 35vh is enough to read the last entry before the hand-over. */
-  :root:is(.has-world, .world-wait) #lab .wbay { display: block; height: calc(35vh + var(--panel-travel, 0px)); }
+  :root:is(.has-world, .world-wait) #about .wbay { display: block; height: calc(75vh + var(--panel-travel, 0px)); }
+  :root:is(.has-world, .world-wait) #lab .wbay { display: block; height: calc(25vh + var(--panel-travel, 0px)); }
   /* Lab's seam would cross the About panel held above it, and About's floats on the open table 45vh above its panel
      (in Raster a dashed rule with red end squares): the panel edge is the seam here. */
   :root:is(.has-world, .world-wait) :is(#about, #lab)::before, :root:is(.has-world, .world-wait) :is(#about, #lab)::after { display: none; }

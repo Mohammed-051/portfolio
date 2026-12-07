@@ -54,6 +54,7 @@ export const UI = {
   },
   lab: { practice: "Practice", tools: "Tools" },
   sound: { label: "Sound", on: "On", off: "Off" },
+  motion: { label: "Motion" },
   bench: {
     heading: "Rasterization bench",
     side: "Three algorithms from Glitched Server, plotted one cell at a time. Drag a handle, or focus it and use the arrow keys.",

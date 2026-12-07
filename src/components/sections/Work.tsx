@@ -106,16 +106,17 @@ function Archive({ w, i }: { w: WorkItem; i: number }) {
   }, [id]);
   return (
     <m.li variants={fade} custom={i} className="wk__item" data-archive="">
-      <article id={id} aria-labelledby={`${id}-title`}>
-        <h3 id={`${id}-title`} className="wk__row heading"><Label w={w} /></h3>
-        <div id={`${id}-detail`} className="wk__detail">
-          <button type="button" className="wk__tog link tap meta" aria-expanded={open} aria-controls={`${id}-fold`} onClick={() => setOpen(!open)}>
-            {open ? UI.work.less : UI.work.more}<span className="sr-only">: {w.title}</span>
+      <article id={id} aria-label={w.title}>
+        <h3 id={`${id}-title`} className="wk__row heading">
+          <button type="button" aria-expanded={open} aria-controls={`${id}-detail`} onClick={() => setOpen(!open)}>
+            <Label w={w} />
+            <span className="sr-only">: {open ? UI.work.less : UI.work.more}</span>
+            <span className="wk__pm" aria-hidden="true" />
           </button>
-          <div id={`${id}-fold`} className="wk__fold" hidden={!open}>
-            <p className="wk__line">{w.overview ?? w.line}</p>
-            <Facts w={w} id={`${id}-facts`} />
-          </div>
+        </h3>
+        <div id={`${id}-detail`} className="wk__detail" hidden={!open}>
+          <p className="wk__line">{w.overview ?? w.line}</p>
+          <Facts w={w} id={`${id}-facts`} />
         </div>
       </article>
     </m.li>
@@ -277,7 +278,7 @@ export function Work() {
   }, []);
   useEffect(() => { if (!board && toWork.current) { toWork.current = false;
     // goTo ends on the section itself, which would ring the whole panel after Escape: hand focus to the active row.
-    void goTo("work").then(() => document.querySelector<HTMLElement>(".wk__row button[aria-expanded='true']")?.focus({ preventScroll: true }));
+    void goTo("work").then(() => document.querySelector<HTMLElement>(".wk--feat .wk__row button[aria-expanded='true']")?.focus({ preventScroll: true }));
   } }, [board]);
 
   // A click or tap on a 3D card (world/work.ts, after its camera glide) asks for that project's board. Featured only.

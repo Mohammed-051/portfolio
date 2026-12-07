@@ -33,7 +33,8 @@ export function Rise({ children, i = 0, className = "", own = false }: { childre
 }
 
 /** Mono section label (no number). Its hairline sits 16px down, level with the thread's dock node, and fills ember
- *  as the header nears the reading line where that node lights. This must be the section's first child. */
+ *  as the header nears the reading line where that node lights. This must be the section's first child. From 900 px the
+ *  label and note are hidden (work.css .hd-l): the display heading under the rule already names the section. */
 // `n` is accepted and ignored until About and Contact stop passing it.
 export function SectionHead({ label, note }: { n?: string; label: string; note?: ReactNode }) {
   const still = useReducedMotion();
@@ -42,11 +43,11 @@ export function SectionHead({ label, note }: { n?: string; label: string; note?:
   const fill = useTransform(scrollYProgress, (p) => (still ? 1 : store.get().mode === "raster" ? Math.round(p * 16) / 16 : p)); // raster: 16 steps
   return (
     <div ref={ref} aria-hidden="true" className="meta col-span-full flex h-8 items-center gap-4 text-bone-500">
-      <span className="text-bone-100">{label}</span>
+      <span className="hd-l text-bone-100">{label}</span>
       <span className="relative h-px flex-1 bg-ink-800">
         <m.span className="absolute inset-0 origin-left bg-ember" style={{ scaleX: fill }} />
       </span>
-      {note && <span className="max-sm:hidden">{note}</span>}
+      {note && <span className="hd-l max-sm:hidden">{note}</span>}
     </div>
   );
 }
