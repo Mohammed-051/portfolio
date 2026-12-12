@@ -150,8 +150,20 @@ export function withDesk<S extends Station>(ctx: Ctx, places: Place[], st: S): S
     m.position.set(p.x, p.y, p.z ?? 0);
     m.rotation.z = p.turn * DEG;
     ctx.scene.add(m);
-    return { m, p, s: i % 2 ? -1 : 1, live: { x: 0, y: 0, r: 0 }, a: 1, pa: NaN, own: new Map<Material, Material>() };
+    const b = ctx.tier === "desktop" ? K.contact(1, 1, 0, 0) : null; // seats the prop: a child, so it follows pose and visibility
+    if (b) m.add(b);
+    return { m, p, b, s: i % 2 ? -1 : 1, live: { x: 0, y: 0, r: 0 }, a: 1, pa: NaN, own: new Map<Material, Material>() };
   });
+  /** Sizes the blob from the geometry's box (x, y plus 0.2 wu), centred on it, at table height whatever the prop's z. */
+  const fit = (it: (typeof items)[number]) => {
+    if (!it.b) return;
+    const g = it.m.geometry;
+    g.computeBoundingBox();
+    const bb = g.boundingBox!;
+    it.b.scale.set(bb.max.x - bb.min.x + 0.2, bb.max.y - bb.min.y + 0.2, 1);
+    it.b.position.set((bb.min.x + bb.max.x) / 2, (bb.min.y + bb.max.y) / 2, 0.002 - it.m.position.z);
+  };
+  items.forEach(fit);
   type Item = (typeof items)[number];
   /** The object's own clones of its slot materials, so its fade never reaches a neighbour that shares the slot. Always
    *  transparent (opacity 1 draws as opaque): a toggle would swap shader programs on the first fade. */
@@ -169,6 +181,7 @@ export function withDesk<S extends Station>(ctx: Ctx, places: Place[], st: S): S
     for (const x of Array.isArray(it.m.material) ? it.m.material : [it.m.material]) x.opacity = ((x.userData["base"] as number | undefined) ?? 1) * it.a;
     it.m.visible = it.a > 0.004;
     it.m.castShadow = it.a > 0.5;
+    if (it.b) { (it.b.material as Material).opacity = 0.55 * it.a; it.b.visible = ctx.mode === "render"; } // Render only
   }
   let asked = false, gone = false;
 
@@ -189,7 +202,7 @@ export function withDesk<S extends Station>(ctx: Ctx, places: Place[], st: S): S
       if (!p) kits.set(ctx, (p = glb(ctx, "desk-kit", [...SLOTS])));
       void p.then((g) => {
         if (gone) return;
-        for (const it of items) { const geo = g[it.p.prop]; if (geo) it.m.geometry = it.p.prop === "rule" ? ruleUv(geo) : geo; }
+        for (const it of items) { const geo = g[it.p.prop]; if (geo) it.m.geometry = it.p.prop === "rule" ? ruleUv(geo) : geo; fit(it); }
         ctx.request();
       }, () => {});
     }

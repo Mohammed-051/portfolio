@@ -3,7 +3,7 @@
 // rides on a host station's frame, setMode and dispose. One fetch each at idle after the first frame, never on phones.
 // An object fades in when its GLB lands and, like desk.ts, out only while its whole screen box lies under an opaque card:
 // an eased opacity, never a visibility toggle.
-import { Mesh, type Material } from "three";
+import { Mesh, Vector3, type Material } from "three";
 import type { Ctx, Frame, Station } from "./core.ts";
 import { ao, covered, FADE, screenBox, slotPairs, SLOTS } from "./desk.ts";
 import { glb } from "./glb.ts";
@@ -25,10 +25,13 @@ export const PLACES = [
   { name: "drafting-pens", x: -4.94, y: -21.04, z: 0, turn: 14 },
 ];
 
+/** Desktop-only moves (tablet keeps PLACES): the mug was cut by the Lab frame's top, pens and books were cropped wedges at its edges. */
+const DESK: Partial<Record<string, [number, number]>> = { "coffee-mug": [-5.45, -17.0], "drafting-pens": [-4.6, -20.7], "stacked-books": [0.33, 3.26], "tablet-ipad": [4.05, -12.07] }; // tablet: its right edge left the 1440 frame, and it now has a game
+
 export function withScatter<S extends Station>(ctx: Ctx, st: S): S {
   if (ctx.tier === "phone") return st; // a few pixels of detail do not pay for seven downloads
-  const K = kit(ctx), pairs = slotPairs(K);
-  const items = PLACES.map((p) => ({ p, m: null as Mesh | null, a: 0, pa: NaN, want: 1, own: new Map<Material, Material>() }));
+  const K = kit(ctx), pairs = slotPairs(K), desk = ctx.tier === "desktop";
+  const items = PLACES.map((p) => ({ p, m: null as Mesh | null, b: null as Mesh | null, a: 0, pa: NaN, want: 1, own: new Map<Material, Material>() }));
   let asked = false, gone = false, tab: Tablet | null = null, clk: Clock | null = null;
 
   /** The prop's own clones of the slot materials (its fade never reaches a neighbour); Render also takes the baked AO (COLOR_0). */
@@ -49,6 +52,7 @@ export function withScatter<S extends Station>(ctx: Ctx, st: S): S {
     for (const x of it.m.material as Material[]) x.opacity = it.a;
     it.m.visible = it.a > 0.004;
     it.m.castShadow = it.a > 0.5;
+    if (it.b) { (it.b.material as Material).opacity = 0.55 * it.a; it.b.visible = ctx.mode === "render"; } // Render only: Raster looks as before
   };
   const apply = () => items.forEach((it) => { if (it.m) { it.m.material = dress(it); it.pa = NaN; paint(it); } });
 
@@ -60,9 +64,16 @@ export function withScatter<S extends Station>(ctx: Ctx, st: S): S {
         const m = (it.m = new Mesh(K.keep(geo), dress(it)));
         m.name = `scatter-${it.p.name}`;
         m.castShadow = m.receiveShadow = true;
-        m.position.set(it.p.x, it.p.y, it.p.z);
+        const [x, y] = (desk && DESK[it.p.name]) || [it.p.x, it.p.y];
+        m.position.set(x, y, it.p.z);
         m.rotation.z = it.p.turn * DEG;
         m.visible = false;
+        if (desk) { // seats the prop: a child, so it follows pose and visibility; paint() ties its opacity to the fade
+          geo.computeBoundingBox();
+          const s = geo.boundingBox!.getSize(new Vector3());
+          m.add((it.b = K.contact(s.x + 0.2, s.y + 0.2, 0, 0)));
+          it.b.visible = ctx.mode === "render";
+        }
         ctx.scene.add(m);
         if (it.p.name === "tablet-ipad") void import("./tablet.ts").then((t) => { if (!gone) { tab = t.tablet(ctx, K, m); ctx.request(); } });
         if (it.p.name === "alarm-clock") void import("./clock.ts").then((c) => { if (!gone) { clk = c.clock(ctx, K, m); ctx.request(); } });

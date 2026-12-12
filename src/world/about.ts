@@ -6,7 +6,7 @@ import { SECTIONS, SITE } from "../lib/site";
 import type { Mode } from "../rr/store.ts";
 import type { Ctx, Frame, Rest, Station } from "./core.ts";
 import { withDesk, type Place } from "./desk.ts";
-import { scribble } from "./doodles.ts";
+import { scribble, sketch } from "./doodles.ts";
 import { drawCard } from "./faces.ts";
 import { glb, planar } from "./glb.ts";
 import { kit } from "./kit.ts";
@@ -45,10 +45,10 @@ const NOTES: { t: string; x: number; row: number; z: number; turn: number; u?: b
   { t: "ICPC, CTF, UTA", x: 0.62, row: 7, z: S, turn: 0 },
   { t: "22nd, TAKE-OFF finals", x: 0.62, row: 8, z: S, turn: 0 },
   { t: "300 solved, Beecrowd", x: 0.62, row: 9, z: S, turn: 0.5 },
-  { t: "Mars Visual", x: 0.62, row: 11, z: B, turn: 1.5 },
-  { t: "Experience", x: 0.62, row: 13, z: B, turn: 1.5, u: true },
-  { t: "Bangladesh", x: 0.62, row: 15, z: S, turn: -0.5 },
-  { t: "Innovation Fair", x: 0.62, row: 16, z: S, turn: -0.5 },
+  { t: "NASA Space Apps", x: 0.62, row: 11, z: B, turn: 1.5 },
+  { t: "Global Nominee", x: 0.62, row: 13, z: B, turn: 1.5, u: true },
+  { t: "Team ShadowAstra", x: 0.62, row: 15, z: S, turn: -0.5 },
+  { t: "Oct 2026", x: 0.62, row: 16, z: S, turn: -0.5 },
   { t: "Now: SMART-LIFE INCLUSION", x: 0.62, row: 17, z: S, turn: 0 },
 ];
 let hand = false;
@@ -84,11 +84,12 @@ function ink(c: HTMLCanvasElement, m: Mode): boolean {
 // Loose sheets 0..4 carry the About sheets' ink drawings (viewBox 160 x 100), drawn large with pencil construction
 // marks; Render adds the heading and hand line in Caveat. Canvas top is the sheet's +y end.
 const ART = [
-  "M28 38h104a10 10 0 0 1 10 10v20a10 10 0 0 1-10 10h-30l-10-12h-24l-10 12H28a10 10 0 0 1-10-10V48a10 10 0 0 1 10-10ZM18 54H6m136 0h12M40 38l8-14h64l8 14M44 58a8 8 0 1 0 16 0a8 8 0 1 0-16 0m56 0a8 8 0 1 0 16 0a8 8 0 1 0-16 0",
-  "M4 92c30-34 122-34 152 0M28 76l6-3 5 3m40-10 8-2 6 3m30 6 6-2 4 3M120 22a10 10 0 1 0 20 0a10 10 0 1 0-20 0M40 30h2m30-12h2m-50 2h2m80 30h2M58 84c10-4 30-4 40 0",
-  "M62 8l12 34m24-34L86 42M56 8h48M80 44a24 24 0 1 0 0 48a24 24 0 1 0 0-48m0 10l6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2Z",
-  "M20 10h120v80H20ZM20 30h120M20 50h120M20 70h120M40 10v80M60 10v80M80 10v80M100 10v80M120 10v80M24 86l16-16 20 0 0-20 20 0 20-20 20 0 16-16",
-  "M34 14h92a6 6 0 0 1 6 6v60a6 6 0 0 1-6 6H34a6 6 0 0 1-6-6V20a6 6 0 0 1 6-6ZM40 22h80v56H40ZM66 40l14-8 14 8v16l-14 8-14-8ZM66 40l14 8 14-8M80 48v16M128 92h28v-28m-28 8h8v-8",
+  // Drawn loose on purpose: unequal gaps, overshoots, open corners and hatching, so the gel pen reads as a hand, not a ruler.
+  "M28 38h104a10 10 0 0 1 10 10v20a10 10 0 0 1-10 10h-30l-10-12h-24l-10 12H28a10 10 0 0 1-10-10V48a10 10 0 0 1 10-10ZM18 54c-6 0-10-3-13-8m137 8c6 0 10 2 13 7M40 38l8-14h64l8 14M44 58a8 8 0 1 0 16 0a8 8 0 1 0-16 0m56 0a8 8 0 1 0 16 0a8 8 0 1 0-16 0M28 72l6-7m2 9l7-8m2 8l6-7M112 74l6-7m2 7l6-7m2 6l5-6M66 30l3-3m24 3l3-3",
+  "M4 92c28-30 70-38 110-24M96 66c26 6 44 16 56 26M8 97c30-26 88-32 142-5M28 76l6-3 5 3m40-10 8-2 6 3m30 6 6-2 4 3M64 81c2-4 12-4 13 0s-10 4-12 1M124 26c-6-8 8-16 14-8s-2 16-10 12-4-10 3-9M118 18l-5-4M114 26l-6 1M40 30l2 2m30-14 1 3M24 20l3 1m78 30l2 2M58 86c10-4 30-4 40 0",
+  "M62 8l12 34m24-34L86 42M56 8h48M80 44a24 24 0 1 0 0 48a24 24 0 1 0 0-48m0 9l7 12 12 3-8 8 1 14-12-7-11 5 2-12-10-8 14-3M66 10l4 10m6-10l3 8m8-8l-3 8",
+  "M22 14L24 90M14 88L146 84M26 30L68 29M76 29L132 26M25 52L58 51M66 50L104 50M112 49L141 48M24 72L50 71M58 71L120 69M52 16L53 44M53 52L54 86M90 12L90 38M91 46L91 88M122 20L121 54M121 62L121 82M60 84V64l15 1v19M63 80l10-11M63 72l9-8M93 82V42l16 1-1 38M96 78l11-12M96 66l11-12M96 54l10-10M28 82c14-10 26-18 40-22s28-10 42-24 24-14 34-18M137 16l8 2-3 7",
+  "M34 14h92a6 6 0 0 1 6 6v60a6 6 0 0 1-6 6H34a6 6 0 0 1-6-6V20a6 6 0 0 1 6-6ZM40 22h80v56H40ZM66 40l14-8 14 8v16l-14 8-14-8ZM66 40l14 8 14-8M80 48v16M84 52l7-4M84 58l7-4M84 64l6-4M128 92h28v-28m-28 8h8v-8",
 ];
 const INK = { render: "#3D3A34", raster: "#2C2A26" }, PENCIL = "#A8A296";
 // Per sheet: drawing width (of the sheet), centre x, y (of the canvas), turn in degrees. Each sits in the part of its
@@ -97,12 +98,54 @@ const LAY: [number, number, number, number][] = [[0.64, 0.36, 0.66, -4], [0.72, 
 // A tiny ink doodle on sheets 0, 1 and 3: kind, x and y (of the sheet width), in the margin clear of ticks, drawing and heading.
 const DOODLE: ([Parameters<typeof scribble>[1], number, number] | undefined)[] = [["star", 0.83, 0.62], ["spiral", 0.82, 0.32], undefined, ["check", 0.18, 0.6]];
 
+// Margin doodles, one set per sheet and about that sheet's work (viewBox 40 x 40, centred).
+const PEN: Record<string, string> = {
+  pad: "M8 14h24a6 6 0 0 1 6 6v5a5 5 0 0 1-9 3l-3-3H14l-3 3a5 5 0 0 1-9-3v-5a6 6 0 0 1 6-6ZM9 20h6M12 17v6M27 19h1M30 22h1",
+  cube: "M20 5l13 7v15l-13 7-13-7V12ZM7 12l13 7 13-7M20 19v15",
+  team: "M6 20a4 4 0 1 0 8 0a4 4 0 1 0-8 0M26 20a4 4 0 1 0 8 0a4 4 0 1 0-8 0M16 13a4 4 0 1 0 8 0a4 4 0 1 0-8 0M3 34c0-6 3-9 7-9s7 3 7 9M23 34c0-6 3-9 7-9s7 3 7 9M13 28c0-6 3-9 7-9s7 3 7 9",
+  rocket: "M20 3c6 6 7 16 4 24h-8c-3-8-2-18 4-24ZM16 27l-5 6 5-1M24 27l5 6-5-1M18 32l2 5 2-5M17 13a3 3 0 1 0 6 0a3 3 0 1 0-6 0",
+  moon: "M24 5c-12 2-18 14-12 24s20 10 24 2c-8 2-18-4-18-14s4-10 6-12M14 20l4 2M16 26l5 1M17 14l3 1M32 8l1 2",
+  film: "M3 12L36 9l1 20L4 31 2 14M3 16l33-3M4 27l33-2M7 10l1 3M12 9l1 5M20 9v3M26 8l1 4M32 9l-1 4M8 28l1 3M16 27v4M23 27l1 2M30 26l1 3M15 17l9 3-8 4z",
+  mic: "M16 4h8v17h-8ZM16 4a4 4 0 0 1 8 0M11 17a9 9 0 0 0 18 0M20 26v8M14 34h12",
+  star: "M20 6l3.5 8.5 9 .8-6.8 6 2 8.8L20 25.5l-7.7 4.6 2-8.8-6.8-6 9-.8Z",
+  orbit: "M4 24c4-10 28-16 32-8s-24 18-32 8ZM15 20a5 5 0 1 0 10 0a5 5 0 1 0-10 0",
+  cup: "M12 5h16v8a8 8 0 0 1-16 0ZM12 8H6a6 6 0 0 0 6 7M28 8h6a6 6 0 0 1-6 7M20 21v7M13 35h14l-2-7h-10Z",
+  bulb: "M20 3a10 10 0 0 0-6 18v5h12v-5a10 10 0 0 0-6-18ZM15 30h10M17 34h6M20 21v-6l-3-3M20 15l3-3",
+  laurel: "M9 35C6 23 10 13 19 6M10 29l-5-1M9 23l-5-3M11 17l-4-4M14 12l-2-5M31 35c3-12-1-22-10-29M30 29l5-1M31 23l5-3M29 17l4-4M26 12l2-5",
+  flag: "M10 37V3M10 5h21l-5 6 5 6H10",
+  code: "M14 6c-4 0-4 2-4 6s0 6-4 8c4 2 4 4 4 8s0 6 4 6M26 6c4 0 4 2 4 6s0 6 4 8c-4 2-4 4-4 8s0 6-4 6M18 26l4-12",
+  term: "M3 8h34v24H3ZM3 12h34M9 18l5 4-5 4M17 27h9",
+  tally: "M8 10v21M13 8l1 22M20 11v19M25 9l1 22M3 25l29-10",
+  marker: "M5 6c10-1 20 0 30-1l1 29c-10 1-20 0-31 1L4 9M10 11c3 0 6-1 8 0l1 8-8 1-1-7M22 10l8 1-1 4-7-1M10 22l4 1v7h-4M19 23l11-1 1 8H20l-1-6M26 15v3",
+  wave: "M2 22h3l4-4 3 11 4-21 3 27 5-14 2 6 3-8 2 4h8",
+  bars: "M5 35c9-1 20 0 31-1M9 35l1-9M16 34V11M23 35l1-13M31 34l-1-27",
+  talk: "M5 7h30v19H19l-8 7v-7H5Z M11 14h18M11 19h11",
+};
+// Per sheet: doodle, x, y (of the sheet width and height), size (of the width), turn in degrees. Kept clear of the drawing
+// and heading (LAY) so the sheet reads as a working page.
+const MARKS: [string, number, number, number, number][][] = [
+  [["team", 0.83, 0.47, 0.17, -3], ["pad", 0.84, 0.64, 0.21, -8], ["cube", 0.84, 0.84, 0.16, 6]],
+  [["film", 0.3, 0.44, 0.22, -4], ["moon", 0.64, 0.44, 0.13, -10], ["rocket", 0.88, 0.5, 0.18, 18], ["mic", 0.9, 0.7, 0.14, 5],["star", 0.9, 0.05, 0.07, 0]],
+  [["cup", 0.84, 0.13, 0.2, 4], ["laurel", 0.84, 0.33, 0.16, 0], ["bulb", 0.82, 0.62, 0.15, -8], ["star", 0.72, 0.85, 0.07, 0], ["star", 0.85, 0.82, 0.05, 12]],
+  [["flag", 0.84, 0.13, 0.16, 4], ["code", 0.62, 0.43, 0.14, 0], ["term", 0.86, 0.42, 0.16, -5], ["tally", 0.17, 0.6, 0.16, 3], ["star", 0.16, 0.78, 0.08, 0]],
+  [["marker", 0.86, 0.15, 0.16, -6], ["talk", 0.88, 0.36, 0.15, 5], ["wave", 0.2, 0.48, 0.17, 0], ["bars", 0.88, 0.62, 0.14, 3], ["cube", 0.88, 0.86, 0.12, -8]],
+];
+// Per sheet: margin notes in the hand, facts from the Work and About entries (lib/content): text, x, y, size (of the
+// width), turn, underline. Render only, like the heading.
+const JOT: [string, number, number, number, number, boolean?][][] = [
+  [["President", 0.1, 0.13, 0.11, -2, true], ["projects, people, kit", 0.1, 0.22, 0.075, -1], ["AR & VR: Unity, Blender", 0.1, 0.3, 0.07, 0], ["lab site, 47 pages", 0.1, 0.38, 0.07, 1]],
+  [["Moon + Mars on Earth", 0.08, 0.12, 0.085, -1.5, true], ["80,206 land areas", 0.08, 0.2, 0.075, -1], ["NASA POWER, MODIS, SRTM", 0.08, 0.27, 0.062, 0], ["my part: film + voice", 0.08, 0.35, 0.075, 1]],
+  [["Champion!", 0.1, 0.56, 0.11, -2, true], ["University Innovation", 0.1, 0.65, 0.07, -1], ["Hub Program", 0.1, 0.72, 0.07, -1], ["team IC-04", 0.1, 0.8, 0.075, 1]],
+  [["ICPC, CTF, UTA", 0.08, 0.12, 0.095, -1, true], ["22nd, TAKE-OFF finals", 0.08, 0.21, 0.072, 0], ["~300 solved, Beecrowd", 0.08, 0.28, 0.072, 0.5], ["C / C++", 0.08, 0.36, 0.08, -1]],
+  [["SMART-LIFE", 0.08, 0.13, 0.1, -1.5, true], ["marker-based AR", 0.08, 0.22, 0.072, -1], ["Unity tablet app", 0.08, 0.29, 0.072, 0], ["supervisor dashboard", 0.36, 0.8, 0.065, -1], ["Firebase + voice, v1", 0.36, 0.88, 0.065, 0.5]],
+];
+
 function drawSheet(i: number) {
   return (m: Mode, w: number): HTMLCanvasElement => {
     const c = document.createElement("canvas"), raster = m === "raster";
     c.width = w;
     const h = (c.height = Math.round((w * 1.7) / 1.2));
-    const g = c.getContext("2d")!, [dw, cx, cy, turn] = LAY[i]!, s = (w * dw) / 160;
+    const g = c.getContext("2d")!, [dw, cx, cy, turn] = LAY[i]!;
     g.fillStyle = raster ? "#D9D4C8" : "#E9E5DC";
     g.fillRect(0, 0, w, h);
     g.lineCap = g.lineJoin = "round";
@@ -115,25 +158,11 @@ function drawSheet(i: number) {
       g.moveTo(x, y + sy * k); g.lineTo(x, y); g.lineTo(x + sx * k, y);
     }
     g.stroke();
-    if (!raster) {
-      g.fillStyle = PENCIL;
-      for (let x = w * (cx - dw * 0.55); x < w * (cx + dw * 0.55); x += w * 0.04) for (let y = h * cy - 60 * s; y < h * cy + 60 * s; y += w * 0.04) g.fillRect(x, y, w * 0.003, w * 0.003);
-      const y = h * cy + 58 * s, x0 = w * cx - 80 * s, x1 = w * cx + 80 * s;
-      g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y);
-      for (const x of [x0, x1]) { g.moveTo(x, y - w * 0.015); g.lineTo(x, y + w * 0.015); }
-      g.stroke();
-    }
-    g.save();
-    g.translate(w * cx, h * cy);
-    g.rotate(turn * DEG);
-    g.scale(s, s);
-    g.translate(-80, -50);
-    g.strokeStyle = INK[m];
-    g.lineWidth = (raster ? 3.2 : w * 0.006) / s;
-    g.stroke(new Path2D(ART[i]!));
-    g.restore();
+    // Everything drawn on the sheet goes through the gel pen (doodles.ts sketch): wobbly, never ruled.
+    sketch(g, ART[i]!, 160, 100, w * cx, h * cy, w * dw, turn * DEG, raster, INK[m], raster ? 4.6 : w * 0.0062, 7 + i * 131);
     const tiny = DOODLE[i];
     if (tiny) scribble(g, tiny[0], w * tiny[1], w * tiny[2], w * 0.00125, raster, INK[m]);
+    MARKS[i]!.forEach(([k, x, y, z, t], n) => sketch(g, PEN[k]!, 40, 40, w * x, h * y, w * z, t * DEG, raster, INK[m], raster ? 4.4 : w * 0.0066, 101 + i * 37 + n * 13));
     inkSheet(c, m, i);
     return c;
   };
@@ -146,13 +175,27 @@ function inkSheet(c: HTMLCanvasElement, m: Mode, i: number): boolean {
   const g = c.getContext("2d")!, w = c.width, h = c.height, info = INFO[i + 1]!, [dw, cx, cy] = LAY[i]!;
   g.save();
   g.fillStyle = INK.render;
-  g.translate(w * Math.max(0.1, cx - dw / 2), Math.min(h * 0.9, h * cy + w * dw * 0.48)); // under the dimension line
+  const x0 = w * Math.max(0.1, cx - dw / 2), max = Math.min(w * 0.76, w * 0.9 - x0); // long headings stay on the page
+  g.translate(x0, Math.min(h * 0.9, h * cy + w * dw * 0.48)); // under the dimension line
   g.rotate(-1.5 * DEG);
   g.font = `500 ${w * 0.075}px ${HAND}`;
-  g.fillText(info.h, 0, 0, w * 0.76);
+  g.fillText(info.h, 0, 0, max);
   g.font = `500 ${w * 0.06}px ${HAND}`;
-  g.fillText(info.hand[0]!, 0, w * 0.07, w * 0.76);
+  g.fillText(info.hand[0]!, 0, w * 0.07, max);
   g.restore();
+  g.fillStyle = g.strokeStyle = INK.render;
+  g.lineWidth = w * 0.006;
+  g.lineCap = "round";
+  for (const [t, x, y, z, turn, u] of JOT[i]!) {
+    g.save();
+    g.translate(w * x, h * y);
+    g.rotate(turn * DEG);
+    g.font = `500 ${w * z}px ${HAND}`;
+    const room = w * (0.92 - x);
+    g.fillText(t, 0, 0, room);
+    if (u) { const l = Math.min(room, g.measureText(t).width); g.beginPath(); g.moveTo(0, w * z * 0.22); g.quadraticCurveTo(l * 0.5, w * z * 0.38, l * 1.02, w * z * 0.16); g.stroke(); }
+    g.restore();
+  }
   return true;
 }
 

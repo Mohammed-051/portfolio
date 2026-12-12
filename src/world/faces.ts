@@ -111,6 +111,77 @@ function fit(g: CanvasRenderingContext2D, t: string, font: (s: number) => string
   return { s, lines: wrap(g, t, W) };
 }
 
+/** Render paper wear over a finished face (kit.face, after the paper tint), seeded so a redraw is identical: soft tone
+ *  mottling, short fibres, faint foxing, darkened edges and corners, and now and then a crease or a dog-ear. Every layer
+ *  is a few low-alpha canvas ops; the corner dog-ear stays inside the 56 px margin so no text is touched. */
+export function wearPaper(c: HTMLCanvasElement, seed: number) {
+  const g = c.getContext("2d")!, W = c.width, H = c.height, k = W / 1024;
+  let s = seed | 0;
+  const rnd = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const blob = (x: number, y: number, r: number, rgb: string, a: number) => {
+    const q = g.createRadialGradient(x, y, 0, x, y, r);
+    q.addColorStop(0, `rgba(${rgb},${a})`); q.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+  };
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  for (let i = 0; i < 6; i++) { // large-scale tone: warm patches and pale ones
+    const warm = i % 2 === 0;
+    blob(rnd() * W, rnd() * H, W * (0.22 + rnd() * 0.28), warm ? "150,118,76" : "255,252,244", warm ? 0.1 + rnd() * 0.07 : 0.1 + rnd() * 0.08); // doubled after a capture: the first pass did not read at 1440
+  }
+  g.lineCap = "round";
+  g.lineWidth = Math.max(0.7, 0.9 * k);
+  for (let i = 0, n = Math.round(200 * (H / W) * 1.6); i < n; i++) { // short fibres, dark and pale
+    const x = rnd() * W, y = rnd() * H, t = rnd() * Math.PI, l = (4 + rnd() * 9) * k, dark = i % 2 === 0;
+    g.strokeStyle = dark ? "rgba(120,98,66,0.22)" : "rgba(255,255,250,0.32)";
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(t) * l, y + Math.sin(t) * l); g.stroke();
+  }
+  for (let i = 0, n = 2 + Math.floor(rnd() * 3); i < n; i++) { // foxing: a stain with a darker tide line and pin spots (raised again at his "more wear")
+    const x = (0.08 + rnd() * 0.84) * W, y = (0.08 + rnd() * 0.84) * H, r = (10 + rnd() * 20) * k;
+    blob(x, y, r * 1.6, "150,98,48", 0.16 + rnd() * 0.1);
+    g.strokeStyle = `rgba(128,82,38,${0.12 + rnd() * 0.08})`; g.lineWidth = Math.max(0.8, 1.4 * k);
+    g.beginPath(); g.ellipse(x, y, r * 1.3, r * (1 + rnd() * 0.4), rnd() * Math.PI, 0, Math.PI * (1.2 + rnd() * 0.7)); g.stroke();
+    for (let j = 0; j < 6; j++) blob(x + (rnd() - 0.5) * r * 3, y + (rnd() - 0.5) * r * 3, (2 + rnd() * 3.5) * k, "120,72,30", 0.28);
+  }
+  g.lineWidth = Math.max(0.7, 0.8 * k);
+  for (let i = 0, n = 3 + Math.floor(rnd() * 4); i < n; i++) { // scuffs: short pale scratches from handling
+    const x = rnd() * W, y = rnd() * H, t = rnd() * Math.PI, l = (24 + rnd() * 60) * k;
+    g.strokeStyle = `rgba(255,252,240,${0.22 + rnd() * 0.16})`;
+    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(t) * l * 0.5 + (rnd() - 0.5) * 8 * k, y + Math.sin(t) * l * 0.5, x + Math.cos(t) * l, y + Math.sin(t) * l); g.stroke();
+  }
+  const edge = (x0: number, y0: number, x1: number, y1: number, rx: number, ry: number, rw: number, rh: number, a: number) => {
+    const q = g.createLinearGradient(x0, y0, x1, y1);
+    q.addColorStop(0, `rgba(95,70,40,${a})`); q.addColorStop(1, "rgba(95,70,40,0)");
+    g.fillStyle = q; g.fillRect(rx, ry, rw, rh);
+  };
+  const e = (22 + rnd() * 16) * k;
+  edge(0, 0, e, 0, 0, 0, e, H, 0.28 + rnd() * 0.1); edge(W, 0, W - e, 0, W - e, 0, e, H, 0.28 + rnd() * 0.1);
+  edge(0, 0, 0, e, 0, 0, W, e, 0.26 + rnd() * 0.1); edge(0, H, 0, H - e, 0, H - e, W, e, 0.28 + rnd() * 0.1);
+  const worn = Math.floor(rnd() * 4);
+  for (let i = 0; i < 4; i++) blob(i & 1 ? W : 0, i & 2 ? H : 0, (i === worn ? 120 : 64) * k, "95,70,40", i === worn ? 0.48 : 0.28); // corners, one rubbed more
+  const odd = rnd();
+  if (odd < 0.45) { // a crease: a thin dark and a pale line, fading out at both ends
+    const y0 = (0.3 + rnd() * 0.4) * H, dy = (rnd() - 0.5) * 0.1 * H, x0 = rnd() * 0.1 * W, x1 = W - rnd() * 0.1 * W;
+    for (const [off, rgb, a] of [[0, "70,52,30", 0.32], [1.8 * k, "255,255,250", 0.5]] as const) {
+      const q = g.createLinearGradient(x0, 0, x1, 0);
+      q.addColorStop(0, `rgba(${rgb},0)`); q.addColorStop(0.25, `rgba(${rgb},${a})`); q.addColorStop(0.75, `rgba(${rgb},${a})`); q.addColorStop(1, `rgba(${rgb},0)`);
+      g.strokeStyle = q; g.lineWidth = Math.max(0.8, 1.3 * k);
+      g.beginPath(); g.moveTo(x0, y0 + off); g.lineTo(x1, y0 + dy + off); g.stroke();
+    }
+  }
+  if (odd > 0.3 && odd < 0.75) { // a softened dog-ear (some cards also carry the crease): the folded corner pale, a dark fold line and a short shadow on the page
+    const sx = rnd() < 0.5 ? 1 : -1, sy = rnd() < 0.5 ? 1 : -1, cx = sx > 0 ? W : 0, cy = sy > 0 ? H : 0, L = 54 * k;
+    g.beginPath(); g.moveTo(cx - sx * L, cy); g.lineTo(cx, cy - sy * L); g.lineTo(cx, cy); g.closePath();
+    g.save();
+    g.shadowColor = "rgba(40,28,14,0.28)"; g.shadowBlur = 5 * k; g.shadowOffsetX = -sx * 2 * k; g.shadowOffsetY = -sy * 2 * k;
+    g.fillStyle = "rgba(246,240,226,0.6)"; g.fill();
+    g.restore();
+    g.strokeStyle = "rgba(80,58,32,0.2)"; g.lineWidth = Math.max(0.8, 1.2 * k);
+    g.beginPath(); g.moveTo(cx - sx * L, cy); g.lineTo(cx, cy - sy * L); g.stroke();
+  }
+  g.restore();
+}
+
 /** The cover's box on a plate, logical px on the 1024 x 640 face; 372 = 62 Raster cells of 6. */
 const COVER = { x: 32, y: 32, w: 960, h: 372 };
 const CLUSTER = [12, 5, 6, 13, 4, 0, 1, 7, 11, 3, 2, 8, 15, 10, 9, 14]; // clustered-dot 4 x 4: neighbours switch on together, so shapes hold
@@ -302,7 +373,7 @@ export function drawPeek(item: WorkItem, mode: Mode, w: number): HTMLCanvasEleme
 
 /** A plain paper card (Lab tray, sign-off stack): the kind on top, a title, an honest chip on dummy entries.
  *  `n` is accepted and not printed: no numbers on faces. */
-export function drawCard(o: { n?: string; kind?: string; title: string; chip?: boolean; big?: boolean; bit?: boolean }, mode: Mode, w: number, ratio = 1.6): HTMLCanvasElement {
+export function drawCard(o: { n?: string; kind?: string; title: string; chip?: boolean; big?: boolean; bit?: boolean; ring?: boolean }, mode: Mode, w: number, ratio = 1.6): HTMLCanvasElement {
   const p = INK[mode], f = FONT[mode], H = Math.round(1024 / ratio);
   const c = document.createElement("canvas");
   c.width = w;
@@ -342,6 +413,16 @@ export function drawCard(o: { n?: string; kind?: string; title: string; chip?: b
     g.strokeRect(L, H - (raster ? 110 : 106), cw, raster ? 60 : 46);
     g.fillStyle = p.mute;
     put(g, mode, UI.dummy, L + 16, H - (raster ? 64 : 74));
+  }
+  if (o.ring && !raster) { // one dried mug ring (Render): a wide pale wash and a darker thin outer edge, uneven, with a gap
+    g.lineCap = "butt";
+    for (let i = 0; i < 44; i++) {
+      const a = 0.9 + i * 0.125, w = 5 + 3 * Math.sin(a * 1.7 + 2), q = (t: number) => 92 * (1 + 0.045 * Math.sin(2 * t + 1) + 0.03 * Math.sin(3 * t + 4));
+      for (const [d, lw, al] of [[0, w, 0.07], [w / 2, 2.2, 0.2 + 0.06 * Math.sin(a * 2.3)]] as const) {
+        g.strokeStyle = `rgba(112,72,36,${al})`; g.lineWidth = lw;
+        g.beginPath(); g.moveTo(850 + (q(a) + d) * Math.cos(a), 132 + (q(a) + d) * Math.sin(a)); g.lineTo(850 + (q(a + 0.14) + d) * Math.cos(a + 0.14), 132 + (q(a + 0.14) + d) * Math.sin(a + 0.14)); g.stroke();
+      }
+    }
   }
   return c;
 }

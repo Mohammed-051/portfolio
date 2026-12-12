@@ -43,7 +43,7 @@ export function createLabStation(ctx: Ctx, section: HTMLElement): Station {
 
   const cardG = K.card(CW, CH, CT, 0.025), edge = K.edge(0xe9e5dc, 0xb8b3a7);
   const shadow = K.contact(TW + 0.9, TH + 0.8, LOOK.x, LOOK.y);
-  const faces = LAB.map((x) => K.face((m, w) => drawCard({ n: x.n, kind: x.kind, title: x.title, chip: !!x.dummy, bit: true }, m, w), 640, 384));
+  const faces = LAB.map((x, i) => K.face((m, w) => drawCard({ n: x.n, kind: x.kind, title: x.title, chip: !!x.dummy, bit: true, ring: i === 0 }, m, w), 640, 384)); // the card under the mug (L.01) carries its ring
   const cards = LAB.map((_, i) => {
     const c = new Mesh(cardG);
     const col = i % COLS, row = Math.floor(i / COLS);

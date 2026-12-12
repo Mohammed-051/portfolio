@@ -11,7 +11,7 @@ import { breathe, kit } from "./kit.ts";
 
 const DEG = Math.PI / 180;
 const RS = 0.22; // Raster canvas scale: about 87 texels per wu, the cue's old density
-const INK = { render: "#F2EFE8", raster: "#EBE7DD", red: "#FF4F3A" };
+const INK = { render: "#FAF7EE", raster: "#EBE7DD", red: "#FF5A44" };
 const CAT = "#15130F"; // the cat's near-black fill
 type Pt = [number, number];
 
@@ -29,13 +29,26 @@ export const SPOTS = [
   { at: "contact", x: -0.5, y: -26.05, turn: 2, w: 1.1, art: "copy" }, // above the card's top-left in the lamp pool, arrow down to the email tile
 ];
 
+/** Desktop-only moves by art, following the Lab mug (scatter.ts DESK) back into the frame; tablet keeps SPOTS. */
+const DESK: Partial<Record<string, Pt>> = {
+  coffee: [-4.27, -17.39], steam: [-5.55, -16.45],
+  tap: [3.64, -11.25], // follows the tablet (scatter.ts DESK), up-left so "screen" stops short of its corner and clear of the magnifier
+  cat: [4.02, -7.92], // a hair left: its paw touched the sheets' corner
+  hi: [-0.84, -0.16], // up off the bottom edge of the frame
+  bench: [-4.64, -19.9], // the arrow tip no longer sits on the tray's rim
+};
+
 function pen(g: CanvasRenderingContext2D, raster: boolean, seed: number, thick = 1) {
   let s = seed >>> 0;
   const rnd = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const j = (r: number) => (rnd() - 0.5) * 2 * r;
-  const lw = (raster ? 1.7 / RS * thick : 3), R = raster ? 3.5 : 2.2, col = raster ? INK.raster : INK.render;
+  const lw = (raster ? 1.7 / RS : 3.3) * thick, R = raster ? 3.5 : 2.2, col = raster ? INK.raster : INK.render;
+  // Hand wobble (Render): a smooth position-only drift of 1.8 px, so shared vertices stay joined and a redraw is identical.
+  const p1 = (seed % 628) / 100, p2 = (seed % 311) / 50;
+  const wb = (x: number, y: number): Pt => (raster ? [x, y] : [x + 1.8 * Math.sin(y * 0.05 + x * 0.02 + p1), y + 1.8 * Math.sin(x * 0.045 + p2)]);
   /** One pen stroke along pts: width swells a touch mid-stroke, a blob at pen-down, a thin tail at lift-off (not in Raster: 1.7 texels minimum). */
-  function trace(pts: Pt[], c: string, a = 1) {
+  function trace(raw: Pt[], c: string, a = 1) {
+    const pts = raw.map(([x, y]) => wb(x, y));
     g.fillStyle = g.strokeStyle = c; g.globalAlpha = a; g.lineCap = "round";
     g.beginPath(); g.arc(pts[0]![0], pts[0]![1], lw * 0.78, 0, 2 * Math.PI); g.fill();
     const n = pts.length - 1;
@@ -78,7 +91,7 @@ function pen(g: CanvasRenderingContext2D, raster: boolean, seed: number, thick =
   /** Fills a closed jittered spline in c and returns its path, so rim(path) can outline the very same edge later. */
   function blob(pts: Pt[], c: string) {
     const o = spline(pts, true);
-    g.fillStyle = c; g.beginPath(); o.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill();
+    g.fillStyle = c; g.beginPath(); o.forEach(([x, y], i) => (i ? g.lineTo(...wb(x, y)) : g.moveTo(...wb(x, y)))); g.closePath(); g.fill();
     return o;
   }
   const rim = (o: Pt[], c = col) => stroke(o, c);
@@ -227,6 +240,50 @@ export function scribble(g: CanvasRenderingContext2D, kind: "star" | "spiral" | 
   }
   g.restore();
 }
+let probe: SVGPathElement | undefined;
+/** SVG path d (a bw x bh box) drawn by hand with this pen: `width` canvas px wide, centred on x, y, turned `turn` radians,
+ *  strokes about lwPx canvas px. The path is walked into pen runs (a jump means a new run), thinned to a point about every
+ *  14 design px and each run drawn as a jittered spline, so straight edges bow, corners soften and boxes never quite close. */
+export function sketch(g: CanvasRenderingContext2D, d: string, bw: number, bh: number, x: number, y: number, width: number, turn: number, raster: boolean, ink: string, lwPx: number, seed: number) {
+  if (!probe) {
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    for (const [a, v] of [["width", "0"], ["height", "0"], ["aria-hidden", "true"], ["focusable", "false"]]) s.setAttribute(a!, v!); // attributes, not a style: the CSP blocks inline styles
+    s.style.position = "absolute"; // CSSOM, which the CSP allows
+    probe = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    s.append(probe); document.body.append(s);
+  }
+  probe.setAttribute("d", d);
+  const k = lwPx / 3.3, u = width / bw / k, fine = bw / 120, len = probe.getTotalLength(); // k: canvas px per design px; u: design px per box unit
+  const base = raster ? (lwPx * RS) / (1.7 * k) : 1;
+  let s = seed >>> 0;
+  const rnd = () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
+  const runs: Pt[][] = []; let run: Pt[] = [], last: Pt | undefined;
+  for (let l = 0; l <= len + fine / 2; l += fine) {
+    const q = probe.getPointAtLength(Math.min(l, len)), pt: Pt = [(q.x - bw / 2) * u, (q.y - bh / 2) * u];
+    if (last && Math.hypot(pt[0] - last[0], pt[1] - last[1]) > fine * u * 3) { runs.push(run); run = []; }
+    run.push(pt); last = pt;
+  }
+  runs.push(run);
+  g.save(); g.translate(x, y); g.rotate(turn); g.scale(k, k);
+  runs.forEach((r, n) => {
+    // Pen pressure differs stroke to stroke (0.7 to 1.3), so outlines and details never share one weight.
+    const p = pen(g, raster, seed + n * 7919, base * (0.7 + rnd() * 0.6));
+    const kept: Pt[] = [r[0]!];
+    for (const pt of r) if (Math.hypot(pt[0] - kept.at(-1)![0], pt[1] - kept.at(-1)![1]) >= 11 + rnd() * 6) kept.push(pt); // uneven spacing: no regular rhythm
+    const end = r.at(-1)!;
+    if (kept.length === 1 && Math.hypot(end[0] - kept[0]![0], end[1] - kept[0]![1]) < 4) { p.dot(end[0], end[1], ink); return; }
+    if (kept.at(-1) !== end) kept.push(end);
+    // A long stroke is lifted and restarted part way, a hair off the line: a small gap or overlap, never one clean pass.
+    if (kept.length > 8 && rnd() < 0.7) {
+      const c = Math.floor(kept.length * (0.35 + rnd() * 0.3)), dx = (rnd() - 0.5) * 4, dy = (rnd() - 0.5) * 4;
+      p.curve(kept.slice(0, c + 1), ink);
+      p.curve(kept.slice(c + (rnd() < 0.5 ? 0 : 1)).map(([a, b]) => [a + dx, b + dy] as Pt), ink);
+    } else p.curve(kept, ink);
+    // Often a lighter second pass, as a sketcher goes back over a line.
+    if (!raster && kept.length > 2 && rnd() < 0.45) pen(g, raster, seed + n * 104729, 0.5).curve(kept.map(([a, b]) => [a + (rnd() - 0.5) * 3, b + (rnd() - 0.5) * 3] as Pt), ink);
+  });
+  g.restore();
+}
 const seedOf = (name: string) => [...name].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619), 2166136261);
 
 /** The cat alone gets 2x Raster texel density and a 1.6x rim so its silhouette survives the 1-bit threshold and dither. */
@@ -239,14 +296,17 @@ export function sheet(name: string, raster: boolean) {
 }
 /** (Re)draws art `name` on its sheet; Raster thresholds the alpha to 1 bit so no stroke dithers into dots. */
 export function paint(c: HTMLCanvasElement, name: string, raster: boolean) {
-  const a = ARTS[name]!, g = c.getContext("2d", { willReadFrequently: raster })!;
+  const a = ARTS[name]!, g = c.getContext("2d", { willReadFrequently: true })!;
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, c.width, c.height);
   g.scale(c.width / a.w, c.width / a.w);
   a.draw(pen(g, raster, seedOf(name), rimK(name, raster)));
-  if (!raster) return;
   const d = g.getImageData(0, 0, c.width, c.height);
-  for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i]! > 90 ? 255 : 0;
+  if (raster) for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i]! > 90 ? 255 : 0;
+  else for (let i = 3, h = seedOf(name); i < d.data.length; i += 4) { // chalk grain: a quarter of the texels thin out, seeded
+    h = Math.imul(h ^ (h >>> 15), 2246822519) + 374761393 | 0;
+    if (d.data[i]! && (h >>> 24) < 64) d.data[i] = d.data[i]! * 0.45;
+  }
   g.putImageData(d, 0, 0);
 }
 /** Runs paint once the mode's fonts are in; Render once more if the hand face lands later. */
@@ -265,12 +325,13 @@ export function withDoodles<S extends Station>(ctx: Ctx, st: S): S {
   for (const k of keys) {
     const c = { render: sheet(k, false), raster: sheet(k, true) }, t = { render: K.tex(c.render, false), raster: K.tex(c.raster, true) };
     const toon = Object.assign(K.toon(0xffffff, true), { map: t.raster, transparent: true, depthWrite: false });
-    const std = K.keep(new MeshStandardMaterial({ map: t.render, transparent: true, opacity: 0.75, roughness: 1, metalness: 0, depthWrite: false }));
+    const std = K.keep(new MeshStandardMaterial({ map: t.render, emissive: 0xffffff, emissiveMap: t.render, emissiveIntensity: 0.22, transparent: true, opacity: 0.92, roughness: 1, metalness: 0, depthWrite: false })); // a little self-glow and more opacity: the ink reads on the dark walnut and in the lamp's shade
     done.set(k, { c, t, m: { render: std, raster: toon } });
   }
   const meshes = SPOTS.map((s) => {
     const a = ARTS[s.art]!, m = new Mesh(K.keep(new PlaneGeometry(s.w, (s.w * a.h) / a.w)), done.get(s.art)!.m[ctx.mode]);
-    m.position.set(s.x, s.y, 0.004);
+    const [x, y] = (ctx.tier === "desktop" && DESK[s.art]) || [s.x, s.y];
+    m.position.set(x, y, 0.004);
     m.rotation.z = s.turn * DEG;
     m.receiveShadow = true; m.castShadow = false;
     ctx.scene.add(m);

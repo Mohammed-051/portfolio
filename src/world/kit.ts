@@ -7,12 +7,13 @@ import {
 } from "three";
 import type { Mode } from "../rr/store.ts";
 import type { Ctx } from "./core.ts";
-import { fontsFor, handReady } from "./faces.ts";
+import { fontsFor, handReady, wearPaper } from "./faces.ts";
 
 export type Pair = Record<Mode, Material>;
 export interface Face { render: MeshStandardMaterial; raster: MeshToonMaterial; ensure(m: Mode): void; redraw(): void }
 
 const faces = new Set<Face>();
+let faceN = 0;
 /** Draws every live face for mode m now (both modes' textures exist before the first switch). */
 export const ensureFaces = (m: Mode) => faces.forEach((f) => f.ensure(m));
 /** Hands the main thread back between build steps: a phone answers a tap within one step, not after the whole build.
@@ -73,8 +74,8 @@ function blob() {
   g.fillRect(0, 0, 64, 64);
   return c;
 }
-/** hex scaled 6 percent lighter per channel. */
-const lighter = (hex: number) => [16, 8, 0].reduce((o, sh) => o | (Math.min(255, Math.round(((hex >> sh) & 255) * 1.06)) << sh), 0);
+/** hex toned like an aged cut edge: darker and warmer, red 0.9, green 0.84, blue 0.72. */
+const aged = (hex: number) => [[16, 0.9], [8, 0.84], [0, 0.72]].reduce((o, [sh, k]) => o | (Math.round(((hex >> sh!) & 255) * k!) << sh!), 0);
 
 export function kit(ctx: Ctx) {
   const disposables: { dispose(): void }[] = [];
@@ -103,9 +104,9 @@ export function kit(ctx: Ctx) {
   /** Paper with tooth: the shared albedo tint and relief (bump 0.6) in Render; the flat toon ramp in Raster. */
   const bumped = (m: MeshStandardMaterial) => { m.bumpMap = rough; m.bumpScale = 0.6; return m; };
   const paper = (r: number, s: number): Pair => ({ render: bumped(std(r, albedo)), raster: toon(s) });
-  /** The cut edge of that paper: 6 percent lighter than the face in Render (fresh cut fibre); Raster keeps its own tone.
+  /** The cut edge of that paper: a darker, warmer tone than the face in Render (a stack's layered edge shows); Raster keeps its own tone.
    *  one: the Raster rim takes a single ramp step, so a sub-cell rim on paper of its own tone never dithers into dots. */
-  const edge = (r: number, s: number, one = false): Pair => ({ render: bumped(std(lighter(r))), raster: toon(s, one) });
+  const edge = (r: number, s: number, one = false): Pair => ({ render: bumped(std(aged(r))), raster: toon(s, one) });
   function tex(c: HTMLCanvasElement, raster: boolean) {
     const t = keep(new CanvasTexture(c));
     t.colorSpace = SRGBColorSpace;
@@ -116,6 +117,7 @@ export function kit(ctx: Ctx) {
   /** A printed face: Render drawn now at rw px, Raster at sw px on first use. */
   function face(draw: (m: Mode, w: number) => HTMLCanvasElement, rw: number, sw: number): Face {
     let drawn = false;
+    const seed = Math.imul(++faceN, 2654435761); // this card's own wear, the same on every redraw
     const early = !handReady(); // drawn before the hand face landed, so redrawn once when it does
     const c = draw("render", rw), map = tex(c, false);
     // The paper tint goes into the printed face itself (multiply, 1:1 texels), so the ink keeps its contrast (mean
@@ -128,6 +130,7 @@ export function kit(ctx: Ctx) {
       g.fillStyle = g.createPattern(paperTiles().albedo, "repeat")!;
       g.fillRect(0, 0, c.width, c.height);
       g.restore();
+      wearPaper(c, seed);
       if (import.meta.env.DEV) map.userData["lumaShift"] = (before - meanLuma(c)) / before;
     };
     tint(c);

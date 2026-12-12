@@ -2,7 +2,7 @@
 // light. Stations sit along -y; scroll moves one camera between their rest poses (eased, never hijacked). Renders on
 // demand only: zero frames while idle, outside the Work..Contact band, or hidden.
 import {
-  BasicShadowMap, CanvasTexture, HemisphereLight, type Material, Mesh, MeshStandardMaterial, NoToneMapping, PCFShadowMap, PerspectiveCamera,
+  BasicShadowMap, CanvasTexture, DirectionalLight, HemisphereLight, type Material, Mesh, type MeshBasicMaterial, MeshStandardMaterial, NoToneMapping, PCFShadowMap, PerspectiveCamera,
   PlaneGeometry, RepeatWrapping, Scene, SpotLight, SRGBColorSpace, Vector3, WebGLRenderer,
 } from "three";
 import type { Mode } from "../rr/store.ts";
@@ -132,7 +132,23 @@ export function createWorld(o: { tier: Tier; mode: Mode; reduced: boolean; onFai
   key.shadow.camera.far = 40;
   key.shadow.bias = -0.0004;
   key.shadow.normalBias = 0.02;
+  // Warm lamp only (desktop Render): a warm-neutral lamp-bounce rim from the scene's far side, no shadow, so prop silhouettes leave the desk.
+  const rim = new DirectionalLight(0xf2ead8, 0);
   scene.add(ground, hemi, key, key.target);
+  if (o.tier === "desktop") scene.add(rim); // other tiers never light it, so their shaders keep today's light count
+  let glowM: Mesh | null = null, woodM: MeshStandardMaterial | null = null, woodP: Promise<void> | undefined, woodW: typeof import("./wood.ts") | null = null;
+  /** Prop surface tiles (wood.ts): desktop Render only; a no-op until the chunk lands and between GLB arrivals. */
+  const dressProps = (force = false) => { if (woodW && ctx.mode === "render") woodW.props(scene, force); };
+  /** The dark walnut desk, a lazy chunk built once at idle (desktop Render); the plain table stays until it lands. */
+  const loadWood = () => (woodP ??= import("./wood.ts").then(async (w) => {
+    woodW = w; dressProps(true);
+    const m = await w.walnut(Math.min(8, renderer.capabilities.getMaxAnisotropy()), 80, 112, () => dead);
+    if (!m) return;
+    if (dead) { m.map?.dispose(); m.dispose(); return; }
+    woodM = m;
+    glowM = w.glow(); glowM.position.z = 0.002; scene.add(glowM);
+    if (o.tier === "desktop" && ctx.mode === "render") { ground.material = m; glowM.visible = true; request(); }
+  }).catch(() => {})); // no walnut: the plain table stays
 
   const stations: Station[] = [];
   let pass: RasterPass | null = null, passP: Promise<void> | undefined;
@@ -143,12 +159,12 @@ export function createWorld(o: { tier: Tier; mode: Mode; reduced: boolean; onFai
     redraw();
   }, o.onFail));
   /** Once the first frame is up, build the Raster pass and both modes' faces at idle, so a switch never waits. */
-  const preload = () => { if (!dead) { void loadPass(); ensureFaces("raster"); } };
+  const preload = () => { if (!dead) { void loadPass(); ensureFaces("raster"); if (o.tier === "desktop" && ctx.mode === "render") void loadWood(); } };
   let raf = 0, last = 0, frames = 0, on = false, inBand = false, lost = false, dead = false, cleared = true;
   let W = 1, H = 1, navH = 56, bake = 0, moved = false, jump = false, lastC = NaN, warmed = false, shaded = false;
   let lostTimer = 0;
   const ptr = { x: -1, y: -1, over: false, t: 0, tap: null as null | { x: number; y: number }, click: null as null | { x: number; y: number }, dx: 0, dy: 0 };
-  const LIT = { hemi: 0.35, key: 2.6 }; // the mode's own intensities (applyMode); ctx.dark scales them
+  const LIT = { hemi: 0.35, key: 2.6, rim: 0, pool: 1 }; // the mode's own intensities (applyMode); ctx.dark scales them
   const orbit = { yaw: 0, pitch: 0 };
 
   const ctx: Ctx = {
@@ -334,14 +350,25 @@ export function createWorld(o: { tier: Tier; mode: Mode; reduced: boolean; onFai
       fr.focus = focus && Math.round(uq) === j;
       if (s.frame(dt, now, fr)) busy = true;
     });
+    dressProps(); // a prop GLB that landed since
     handOver(uq); // uq is already quantised: Raster gets the camera's 16 steps, reduced motion the mid-transit cut
 
     const lightDir = v.a.copy(cur.light).applyAxisAngle(v.b.set(0, 0, 1), orbit.yaw * 0.5 * DEG);
     key.target.position.set(cur.look.x, cur.look.y, 0);
     key.position.copy(key.target.position).addScaledVector(lightDir, LIGHT_D);
-    key.angle = Math.atan(cur.pool / LIGHT_D) * 1.25;
+    key.angle = Math.atan((cur.pool * LIT.pool) / LIGHT_D) * 1.25;
     hemi.intensity = LIT.hemi * (1 - 0.9 * ctx.dark);
     key.intensity = LIT.key * (1 - 0.93 * ctx.dark);
+    if (glowM?.visible) { // the lamp glow follows the pool; its radius is the pool's
+      glowM.position.set(key.target.position.x, key.target.position.y, 0.002);
+      glowM.scale.setScalar(cur.pool * LIT.pool * 2);
+      (glowM.material as { opacity: number }).opacity = 1 - 0.93 * ctx.dark;
+    }
+    if (LIT.rim) { // from the far side of the view, 31 degrees up, shining back toward the camera
+      const hx = cur.look.x - cur.pos.x, hy = cur.look.y - cur.pos.y, hl = Math.hypot(hx, hy) || 1;
+      rim.position.set(hx / hl, hy / hl, 0.6);
+    }
+    rim.intensity = LIT.rim * (1 - 0.93 * ctx.dark);
     if (!renderer.shadowMap.autoUpdate && (busy || moved) && now - bake > 150) { renderer.shadowMap.needsUpdate = true; bake = now; moved = busy; }
 
     if (ctx.mode === "raster" && !pass) {
@@ -381,18 +408,28 @@ export function createWorld(o: { tier: Tier; mode: Mode; reduced: boolean; onFai
   function applyMode() {
     const raster = ctx.mode === "raster";
     renderer.shadowMap.type = raster ? BasicShadowMap : PCFShadowMap;
-    key.shadow.radius = raster ? 1 : 6;
-    key.shadow.blurSamples = 12;
-    key.shadow.intensity = raster ? 0.85 : 0.8;
+    const warm = o.tier === "desktop" && !raster; // the warm lamp: desktop Render only, every other case keeps its values
+    key.color.set(warm ? 0xffdfb6 : 0xfff1de); // 0xffd9a8 turned the cards tan (+20 red, -17 blue in captures); stay above 0xffdcb0
+    hemi.color.set(warm ? 0xfff0dc : 0xf2eee6);
+    hemi.groundColor.set(warm ? 0x331f13 : 0x24221e);
+    key.shadow.radius = raster ? 1 : warm ? 12 : 6; // PCF honours radius (it scales the Vogel-disk tap offsets); blurSamples is VSM-only, set for the record
+    key.shadow.blurSamples = warm ? 16 : 12;
+    key.shadow.intensity = raster ? 0.85 : 0.8; // warm and plain both 0.8 now
     const s = T.shadow[ctx.mode];
     key.shadow.mapSize.set(s, s);
     key.shadow.map?.dispose();
     key.shadow.map = null;
-    LIT.hemi = raster ? 0 : 0.35;
-    LIT.key = raster ? 3.4 : 2.6;
+    LIT.hemi = raster ? 0 : warm ? 0.12 : 0.35; // warm: darker surround
+    LIT.key = raster ? 3.4 : warm ? 2.83 : 2.6; // warm: +0.05 offsets the hemi drop so lit cards keep their luma
+    LIT.rim = warm ? 0.6 : 0;
+    LIT.pool = warm ? 0.82 : 1; // warm: tighter pool
     key.penumbra = raster ? 0.6 : 0.85;
     groundM.color.set(raster ? 0x2c2a26 : 0x3b3731);
+    ground.material = warm && woodM ? woodM : groundM;
+    if (glowM) glowM.visible = warm;
+    if (warm && frames) void loadWood(); // first Render frame not yet drawn: preload() asks instead
     for (const st of stations) st.setMode(ctx.mode);
+    dressProps(true); // the Render clones are back on the meshes
     if (raster) void loadPass();
     renderer.shadowMap.needsUpdate = true;
     size();
@@ -501,6 +538,10 @@ export function createWorld(o: { tier: Tier; mode: Mode; reduced: boolean; onFai
       ground.geometry.dispose();
       groundM.dispose();
       grain.dispose();
+      woodM?.roughnessMap?.dispose();
+      if (glowM) { glowM.geometry.dispose(); (glowM.material as MeshBasicMaterial).map?.dispose(); (glowM.material as MeshBasicMaterial).dispose(); }
+      woodM?.map?.dispose();
+      woodM?.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();
