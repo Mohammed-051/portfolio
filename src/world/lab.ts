@@ -93,6 +93,8 @@ export function createLabStation(ctx: Ctx, section: HTMLElement): Station {
     if (f.w <= 0) return false;
     const hover = f.focus && f.over && f.px >= 0 && !ctx.reduced ? pick(f.px, f.py) : -1;
     if (f.tap && f.focus) { const k = pick(f.tap.x, f.tap.y); tapHot = k === tapHot ? -1 : k; }
+    // A click on a card opens its link in a new tab; the click's user activation still holds one frame later.
+    if (f.click && f.focus) { const href = LAB[pick(f.click.x, f.click.y)]?.href; if (href) window.open(href, "_blank", "noopener"); }
     const hot = hover >= 0 ? hover : domHot >= 0 ? domHot : tapHot;
     const k = 1 - Math.exp(-dt * 14);
     let busy = false;

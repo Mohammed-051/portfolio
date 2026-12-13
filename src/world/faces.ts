@@ -1,7 +1,7 @@
 // Canvas-drawn plate faces for the Work station. Real WORK content only: a generated title plate first, and once a
 // project's cover (hero image) has loaded, that cover over a title strip.
 import type { WorkItem } from "../lib/content";
-import { LINKS, SECTIONS, UI } from "../lib/site";
+import { LINKS, SECTIONS, SITE, UI } from "../lib/site";
 import type { Mode } from "../rr/store.ts";
 import { scribble } from "./doodles.ts";
 
@@ -466,16 +466,17 @@ export function drawContact(mode: Mode, w: number): HTMLCanvasElement {
     const s = size - 1; // the baseline offset has always been one under the size
     g.fillStyle = p.ink;
     put(g, mode, label, t.x + 28, t.y + 28 + s);
-    // The action, bottom right: Copy on Email, an out-arrow on the links. Paths, not a glyph.
+    // Along the bottom: the address on Email, fitted to the tile; an out-arrow on the links. Paths, not a glyph.
     g.strokeStyle = p.ink;
     g.lineWidth = raster ? 10 : 4;
     g.lineCap = "square";
     const ax = t.x + t.w - 32, ay = t.y + t.h - 32, a = raster ? 60 : 44;
     if (i === 0) {
-      g.font = small(mode, 800, raster ? 44 : 28);
-      g.textAlign = "right";
-      put(g, mode, UI.contact.copy.toUpperCase(), ax + 4, ay);
-      g.textAlign = "left";
+      const top = raster ? 40 : 30;
+      g.font = small(mode, 700, top);
+      const z = largest(top, 13, 1, (top * room) / g.measureText(SITE.email).width, (q) => { g.font = small(mode, 700, q); return g.measureText(SITE.email).width <= room; });
+      g.font = small(mode, 700, z);
+      put(g, mode, SITE.email, t.x + 28, ay);
     } else {
       g.beginPath();
       g.moveTo(ax - a, ay); g.lineTo(ax, ay - a);

@@ -368,6 +368,8 @@ html.enhanced:not(.booted):not(.rr-boot-timeout) .fallback { display: none; }
 #contact .ct__cell[data-copied], #contact .ct__cell[data-copied]:hover { color: var(--signal); }
 :root[data-mode="raster"] #contact .ct__cell { transition-timing-function: steps(2); }
 #contact .ct__fail { margin: 0; }
+#contact .ct__cell--mail { flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; }
+#contact .ct__addr { overflow-wrap: anywhere; }
 #contact .ct__fail a { color: var(--ink); text-decoration: underline 1px var(--signal); text-underline-offset: 0.2em; }
 @media (min-width: 900px) { #contact .ct__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 #contact .ct__avail[data-copied] { color: var(--signal); } /* red only while it says Copied; at rest the muted line (footer.css) */

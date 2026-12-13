@@ -37,7 +37,7 @@ export const UI = {
   rail: { name: "Sections", top: "Index" },
   // drag and view: visual only (the cursor node is aria-hidden).
   cursor: { top: "TOP", menu: "MENU", mode: "SWITCH", go: "GO", show: "SHOW", drag: "Drag", view: "View" },
-  contact: { copy: "Copy", copied: "Copied", line: "Email, GitHub, LinkedIn or ArtStation.", avail: "Open to freelance work and collaborations." },
+  contact: { copied: "Copied", line: "Email, GitHub, LinkedIn or ArtStation.", avail: "Open to freelance work and collaborations." },
   // world/faces.ts draws this chip on a dummy entry, and Lab.tsx shows it on the row.
   dummy: "Placeholder",
   work: {

@@ -57,7 +57,7 @@ function Facts({ w, id }: { w: WorkItem; id: string }) {
       </dl>
       {w.repo && (
         <p className="wk__repo meta">
-          <a className="link tap" href={w.repo} rel="noopener">
+          <a className="link tap" href={w.repo} target="_blank" rel="noopener">
             {UI.work.repo}: {w.repo.replace("https://", "").split("/").map((s, i) => <Fragment key={i}>{i > 0 && <>/<wbr /></>}{s}</Fragment>)}
           </a>
         </p>

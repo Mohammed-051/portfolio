@@ -212,7 +212,7 @@ function Footer() {
           {SITE.name}, {YEAR}
           <span className="ftr-fine__links">
             {LEGAL.map((l) => (
-              <a key={l.href} className="ftr-fine__a" href={l.href}>
+              <a key={l.href} className="ftr-fine__a" href={l.href} target="_blank">
                 {l.label}
               </a>
             ))}

@@ -10,7 +10,9 @@ const ESC: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"
 export const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ESC[c] ?? c);
 
 const e = escapeHtml;
-const link = (href: string, text: string, rel?: string) => `<a href="${e(href)}"${rel ? ` rel="${e(rel)}"` : ""}>${e(text)}</a>`;
+/** Every link that leaves the page (another site, or the legal pages) opens in a new tab; mail links do not. */
+const link = (href: string, text: string, rel?: string) =>
+  `<a href="${e(href)}"${/^(https?:\/\/|\/)/.test(href) ? ` target="_blank"` : ""}${rel ? ` rel="${e(rel)}"` : ""}>${e(text)}</a>`;
 const li = (items: readonly string[]) => items.map((s) => `<li>${s}</li>`).join("");
 /* parts.tsx Lede: the section's supporting title and short description. */
 const lede = (c: readonly [string, string]) => `<p><strong>${e(c[0])}</strong></p><p>${e(c[1])}</p>`;
