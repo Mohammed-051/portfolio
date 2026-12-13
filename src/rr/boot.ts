@@ -44,18 +44,19 @@ export async function create(o: { signal: AbortSignal; registry: Registry }): Pr
   if (store.get().motion !== "full") { void introGone.then(done); return handle; }
 
   void (async () => {
-    let timedOut = false;
+    let timedOut = false, late = false;
     const deadline = later(DEADLINE - performance.now()).then(() => { timedOut = true; });
     try {
       await Promise.race([heroReady(o.registry, signal), deadline]);
       if (performance.now() >= DEADLINE) timedOut = true; // heroReady's own cap can win the race by a tick
+      late = timedOut; // decided here: the intro can hold the page long after the hero was ready
       await introGone;
     } catch (err) {
       console.warn("[rr] boot", err);
     } finally {
       for (const t of timers) clearTimeout(t);
       timers.clear();
-      if (timedOut && !signal.aborted) html.classList.add("rr-boot-timeout");
+      if (late && !signal.aborted) html.classList.add("rr-boot-timeout");
       done();
     }
   })();
