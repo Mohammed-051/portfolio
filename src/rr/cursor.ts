@@ -23,7 +23,11 @@ function read(t: EventTarget | null, y: number): [State, string] {
   if (t.closest(".intro__pane:not([inert])") && y > (document.querySelector(".intro__top")?.getBoundingClientRect().bottom ?? 0)) return ["select", ""];
   // Fields keep the native cursor (motion.css); only drag and view carry a label.
   if (t.closest("input, textarea, select, [contenteditable='true']") || (t.closest(PROSE) && !t.closest(".hero, a, button"))) return ["text", ""];
-  if (t.closest("a[href]")) return ["link", ""];
+  const a = t.closest<HTMLAnchorElement>("a[href]");
+  if (a) { // every link says where it goes: Email for mail, Go for a jump on this page, Open for any other page or site
+    const href = a.getAttribute("href") ?? "";
+    return ["link", named || (href.startsWith("mailto:") ? UI.cursor.email : href.startsWith("#") ? UI.cursor.go : UI.cursor.open)];
+  }
   if (t.closest("button, [role='button'], [data-pick], summary, label")) return ["select", ""];
   return named ? ["expand", named] : ["default", ""]; // the world names a desk object under the pointer on <html>
 }
@@ -43,7 +47,7 @@ function mount(): Dot | null {
   node.className = "cur off";
   node.setAttribute("aria-hidden", "true");
   node.innerHTML = '<i class="r"></i><i class="d"></i><span class="lab"></span>';
-  const lab = node.querySelector<HTMLElement>(".lab")!;
+  const lab = node.querySelector<HTMLElement>(".lab")!, ring = node.querySelector<HTMLElement>(".r")!;
   document.body.append(node);
 
   let tx = 0, ty = 0, x = 0, y = 0, raf = 0, seen = false;
@@ -75,7 +79,14 @@ function mount(): Dot | null {
   addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") node.classList.add("down"); }, opts);
   addEventListener("pointerup", () => node.classList.remove("down"), opts);
   // A click can open an overlay under a still pointer; drop the label until the pointer moves again.
-  addEventListener("click", () => { lab.textContent = ""; node.classList.remove("on"); }, { capture: true, signal: life.signal });
+  addEventListener("click", () => {
+    // Over a target, the ring answers the click with one pulse: it swells and fades (stepped in Raster). Kept out of the CSS,
+    // which is on the fast path; this module loads after it.
+    if (store.get().motion === "full" && /^(link|select|drag|expand)$/.test(node.dataset["state"] ?? "")) {
+      ring.animate([{ scale: 0.86, opacity: 1 }, { scale: 2.1, opacity: 0 }], { duration: 420, easing: store.get().mode === "raster" ? "steps(3)" : "cubic-bezier(0.16, 1, 0.3, 1)" });
+    }
+    lab.textContent = ""; node.classList.remove("on");
+  }, { capture: true, signal: life.signal });
   addEventListener("keydown", (e) => { if (e.key === "Tab") node.classList.add("off"); }, opts);
   document.addEventListener("pointerout", (e) => { if (!e.relatedTarget) node.classList.add("off"); }, opts);
 

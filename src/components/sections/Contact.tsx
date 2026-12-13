@@ -84,7 +84,7 @@ export function Contact() {
           <p className="ct__line">{UI.contact.avail} {UI.contact.line}</p>
           <ul className="ct__grid">
             <li>
-              <a className="ct__cell ct__cell--mail" href={MAILTO} data-sfx="copy" data-copied={copied || undefined} onClick={(e) => void copy(e.currentTarget, "ask")}>
+              <a className="ct__cell ct__cell--mail" href={MAILTO} data-sfx="copy" data-cursor={UI.cursor.copy} data-copied={copied || undefined} onClick={(e) => void copy(e.currentTarget, "ask")}>
                 <span className="meta">{copied ? UI.contact.copied : "Email"}</span>
                 <span className="ct__addr">{SITE.email}</span>
               </a>
@@ -101,7 +101,7 @@ export function Contact() {
         </div>
         <div className="ct__world">
           <div className="ct__tiles">
-            <a className="ct__tile" href={MAILTO} data-sfx="copy" onClick={(e) => void copy(e.currentTarget, "world")}>
+            <a className="ct__tile" href={MAILTO} data-sfx="copy" data-cursor={UI.cursor.copy} onClick={(e) => void copy(e.currentTarget, "world")}>
               <span className="ct__tl">Email</span>
             </a>
             {LINKS.map((l) => (

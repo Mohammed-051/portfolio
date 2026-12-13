@@ -2,6 +2,7 @@
 // card (or its row in the Lab card) lifts it; a tap lifts it on touch. The DOM list stays the content.
 import { BoxGeometry, Euler, Mesh, Quaternion, Raycaster, Vector2, Vector3 } from "three";
 import { LAB } from "../lib/lab";
+import { UI } from "../lib/site";
 import type { Mode } from "../rr/store.ts";
 import type { Ctx, Frame, Rest, Station } from "./core.ts";
 import { withDesk } from "./desk.ts";
@@ -77,6 +78,14 @@ export function createLabStation(ctx: Ctx, section: HTMLElement): Station {
     return h ? cards.findIndex((c) => c === h.object) : -1;
   }
 
+  /** A card with a link under the pointer names the cursor Open (cursor.ts reads data-cursor on <html>, as tablet.ts does). */
+  let named = false;
+  function name(on: boolean) {
+    const root = document.documentElement;
+    if (on) { named = true; if (root.dataset["cursor"] !== UI.cursor.open) root.dataset["cursor"] = UI.cursor.open; }
+    else if (named) { named = false; if (root.dataset["cursor"] === UI.cursor.open) delete root.dataset["cursor"]; }
+  }
+
   function frame(dt: number, _now: number, f: Frame): boolean {
     if (!asked) {
       asked = true;
@@ -90,8 +99,9 @@ export function createLabStation(ctx: Ctx, section: HTMLElement): Station {
         ctx.request();
       }, () => {});
     }
-    if (f.w <= 0) return false;
+    if (f.w <= 0) { name(false); return false; }
     const hover = f.focus && f.over && f.px >= 0 && !ctx.reduced ? pick(f.px, f.py) : -1;
+    name(hover >= 0 && !!LAB[hover]?.href);
     if (f.tap && f.focus) { const k = pick(f.tap.x, f.tap.y); tapHot = k === tapHot ? -1 : k; }
     // A click on a card opens its link in a new tab; the click's user activation still holds one frame later.
     if (f.click && f.focus) { const href = LAB[pick(f.click.x, f.click.y)]?.href; if (href) window.open(href, "_blank", "noopener"); }
@@ -140,6 +150,6 @@ export function createLabStation(ctx: Ctx, section: HTMLElement): Station {
       faces.forEach((f) => f.ensure(m));
       ctx.request();
     },
-    dispose() { ac.abort(); scene.remove(shadow, ...parts, ...cards); K.dispose(); },
+    dispose() { ac.abort(); name(false); scene.remove(shadow, ...parts, ...cards); K.dispose(); },
   });
 }
