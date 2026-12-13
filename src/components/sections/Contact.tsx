@@ -28,7 +28,8 @@ export function Contact() {
 
   // Sections arrive after first paint, so a deep link (/#about) may have scrolled to a shorter page. Re-aim once.
   useEffect(() => {
-    const id = decodeURIComponent(location.hash.slice(1));
+    let id = "";
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; } // a stray % (/#50%) would throw and unmount the page
     if (id) document.getElementById(id)?.scrollIntoView();
   }, []);
 

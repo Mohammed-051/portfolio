@@ -14,7 +14,7 @@
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
         { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
         { "key": "Cross-Origin-Opener-Policy", "value": "same-origin" },
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'sha256-I9vvP2KYgjZDvAeXdUeon/aehOLyk6yjnygfcwlvc+E=' 'sha256-99mfYpzr1N2Iu8XTQhrY45ZNpbhA1LCLRJZgWuJMEeo='; style-src 'self' 'sha256-BgvIWGmP3AlVam0tpbYrkpldGIoU/wMqJRbnBZQh5/Y='; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" }
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'sha256-BKrQRLdQA59V3htJCyLqIWXwabANhFkODLZ6oEPobvA=' 'sha256-h0xemjL3S2F1ENhtpIzUmCqptssgw3NfmfrKb8sxmWs='; style-src 'self' 'sha256-BgvIWGmP3AlVam0tpbYrkpldGIoU/wMqJRbnBZQh5/Y='; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" }
       ]
     },
     {

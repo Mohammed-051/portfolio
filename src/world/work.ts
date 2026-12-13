@@ -47,10 +47,10 @@ const restPose = (): Rest => ({
 export async function createWorkStation(ctx: Ctx, stage: HTMLElement): Promise<Station> {
   // The one phone-tier skip: below the layout's 900 px boundary no plates, faces, textures or cover fetch are made. The
   // station stays on the frame list because the props, scatter and doodles ride on it.
+  await fontsFor(ctx.mode); // before the phone return too: About, Lab and the sign face draw next, and a face drawn early is drawn twice
   if (!matchMedia("(min-width: 900px)").matches) {
     return withDesk(ctx, [...PROPS], { rest: restPose(), mark: () => -1e9, slot: () => stage.querySelector(".wk__world"), frame: () => false, setMode() {}, dispose() {} });
   }
-  await fontsFor(ctx.mode);
   await breathe(); // the renderer was just made in this task
   const { scene, camera } = ctx;
   const section = stage.closest("section") ?? stage;

@@ -106,6 +106,7 @@ export function mountWorld(stage: HTMLElement): () => void {
     unpanels();
     seen?.disconnect();
     clearTimeout(firstTimer);
+    unsubs.splice(0).forEach((u) => u()); // a failed world must not keep answering mode and motion switches
     world?.dispose();
     world = null;
     registry.get("refresh")?.request("layout"); // the pin and the ring's --row-pitch/--wk-clip re-measure for the DOM layout

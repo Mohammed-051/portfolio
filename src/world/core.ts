@@ -453,7 +453,17 @@ export function createWorld(o: { tier: Tier; mode: Mode; reduced: boolean; onFai
   const { signal } = ac;
   const onScroll = () => { band(); request(); };
   addEventListener("scroll", onScroll, { passive: true, signal });
-  addEventListener("resize", size, { signal });
+  // One size() per frame, and none when nothing it reads changed: phones fire resize in bursts as the address bar moves.
+  let rz = 0, sized = "";
+  addEventListener("resize", () => {
+    if (rz) return;
+    rz = requestAnimationFrame(() => {
+      rz = 0;
+      const k = `${canvas.clientWidth}x${canvas.clientHeight}@${devicePixelRatio}`;
+      if (!dead && k !== sized) { sized = k; size(); }
+    });
+  }, { signal });
+  signal.addEventListener("abort", () => cancelAnimationFrame(rz));
   cards.addEventListener("change", size, { signal });
   // The pointer: read only, never prevented. Over the world means not over a card, the nav or a control.
   const overWorld = (t: EventTarget | null) => t instanceof Element && (!!t.closest("[data-world-hit]") || !t.closest("section > *, header, nav, footer, button, a, [role=dialog], .rail, .hud-r"));
@@ -485,12 +495,12 @@ export function createWorld(o: { tier: Tier; mode: Mode; reduced: boolean; onFai
     ctx,
     add(s) { stations.push(s); s.setMode(ctx.mode); size(); update(); },
     setMode(m) {
-      if (m === ctx.mode) return;
+      if (dead || m === ctx.mode) return;
       ctx.mode = m; cur.init = false; applyMode();
       // Draw now, in the task that set data-mode (store.write), so no painted frame pairs the new DOM with the old world.
       if (raf) { cancelAnimationFrame(raf); tick(performance.now()); }
     },
-    setReduced(r) { ctx.reduced = r; request(); },
+    setReduced(r) { if (!dead) { ctx.reduced = r; request(); } },
     frames: () => frames,
     setPanels(els) { clearPanels(); panels = els; request(); },
     transit: () => ({ ...tr }),

@@ -16,6 +16,7 @@ export interface ScrollHandle extends Handle {
 const SECTION_IDS = new Set<string>(SECTIONS.map((s) => s.id));
 const PLATE_LIST = WORK_IDS.map((w) => `plate-${w}`);
 const PLATE_IDS = new Set(PLATE_LIST);
+const dec = (s: string) => { try { return decodeURIComponent(s); } catch { return ""; } }; // a stray % (/#50%) throws
 
 export interface Target { section: SectionId | null; focusId: string }
 
@@ -145,7 +146,7 @@ export async function create(o: { signal: AbortSignal; registry: Registry }): Pr
   document.addEventListener("click", (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
-    const id = a ? decodeURIComponent(a.getAttribute("href")!.slice(1)) : "";
+    const id = a ? dec(a.getAttribute("href")!.slice(1)) : "";
     if (!resolveTarget(id)) return;
     e.preventDefault();
     // #plate- links in pin layout reach the ring through goTo; a handler that already called preventDefault wins.
@@ -153,7 +154,7 @@ export async function create(o: { signal: AbortSignal; registry: Registry }): Pr
   }, { signal });
 
   // Cold deep link: once refresh exists (created after scroll), land on the hash without a glide.
-  const cold = decodeURIComponent(location.hash.slice(1));
+  const cold = dec(location.hash.slice(1));
   if (cold && resolveTarget(cold))
     void o.registry.whenReady("refresh", signal).then(() => goTo(cold, { immediate: true }), () => {});
   // Cold /work/<slug> (a static page): put Work under the nav; the lazy Work code validates the slug and opens the board.

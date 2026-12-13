@@ -37,11 +37,12 @@ export async function create(o: {
   // Tracking detents redraw the GL texture from the live line boxes: nothing in the DOM changes, so there is no layout
   // shift. Without Engine the DOM name just rises.
   const wm = lines[0]?.closest("h1");
-  let wi = -1;
+  let baked = -1; // the spread last baked: Raster's is always 0, so its six detents need one bake, not six
   const step = (i: number) => {
-    if (!eng || i === wi) return;
-    wi = i;
-    eng.buildTexture(lines, store.get().mode === "raster" ? 0 : SPREAD[i]);
+    const s = store.get().mode === "raster" ? 0 : SPREAD[i]!;
+    if (!eng || s === baked) return;
+    baked = s;
+    eng.buildTexture(lines, s);
   };
 
   const scrub = { trigger: host, start: "top top", end: "bottom top", scrub: true };
@@ -74,7 +75,7 @@ export async function create(o: {
     tl.to(w, {
       p: 1, duration: 0.9, ease: "power2.inOut",
       onUpdate: () => step(Math.min(SPREAD.length - 1, Math.floor(w.p * SPREAD.length))),
-      onComplete: () => { step(SPREAD.length - 1); eng?.buildTexture(lines, 0); },
+      onComplete: () => step(SPREAD.length - 1), // the last detent is spread 0, the resting name
     }, 0.45);
     const skip = new AbortController();
     tl.eventCallback("onComplete", () => skip.abort());
