@@ -1,5 +1,6 @@
 import { m } from "motion/react";
-import { HEAD, LAB, PRACTICE, TOOLS } from "../../lib/content";
+import { HEAD, PRACTICE, TOOLS } from "../../lib/content";
+import { LAB } from "../../lib/lab";
 import { UI } from "../../lib/site";
 import { Bench } from "./Bench";
 import { Lede, SectionHead } from "./parts";
@@ -42,7 +43,9 @@ export function Lab() {
               {x.date && <span className="block">{x.date}</span>}
             </p>
             <div className={`lb__meta ${BODY} space-y-2`}>
-              <h3 className="heading text-heading text-bone-100">{x.title}</h3>
+              <h3 className="heading text-heading text-bone-100">
+                {x.href ? <a href={x.href} target="_blank" rel="noopener">{x.title}</a> : x.title}
+              </h3>
               {x.dummy && <p className="meta text-bone-500"><span className="lb__chip">{UI.dummy}</span></p>}
               {(x.line ?? x.alt) && <p className="max-w-[60ch] text-bone-300">{x.line ?? x.alt}</p>}
             </div>

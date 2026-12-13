@@ -1,7 +1,7 @@
 // Lab tray: the LAB entries as paper cards in a shallow tray, 4 columns by as many rows as it takes. Placeholders keep their chip. Hovering a
 // card (or its row in the Lab card) lifts it; a tap lifts it on touch. The DOM list stays the content.
 import { BoxGeometry, Euler, Mesh, Quaternion, Raycaster, Vector2, Vector3 } from "three";
-import { LAB } from "../lib/content";
+import { LAB } from "../lib/lab";
 import type { Mode } from "../rr/store.ts";
 import type { Ctx, Frame, Rest, Station } from "./core.ts";
 import { withDesk } from "./desk.ts";

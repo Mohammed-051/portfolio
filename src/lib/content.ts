@@ -1,6 +1,6 @@
 /* Section copy. Every fact is sourced; nothing here is inferred.
  * Never add: phone, street address, CGPA or school GPAs, client work without permission. */
-import { UI, type WORK_IDS } from "./site.ts";
+import type { WORK_IDS } from "./site.ts";
 
 /* Public repos only, each checked to return 200. Private repos never appear on the site. */
 const GH = "https://github.com/Mohammed-051/";
@@ -26,13 +26,12 @@ export const HEAD = {
     "Study, lab and contests",
     "I am a final-semester Computer Science and Engineering student at Daffodil International University and President of its AR/VR & Game Development Lab. I write C and C++, build embedded systems on Arduino, ESP32 and STM32, and make AR and VR work in Unity and Blender.",
   ],
-  lab: ["Creative practice beside the development", "3D, low-poly scenes, digital art and video. One live experiment, the rasterization bench."],
+  lab: ["Creative practice beside the development", "3D renders from ArtStation and Arduino circuits from Wokwi and Tinkercad. One live experiment, the rasterization bench."],
 } as const;
 
 /* Lab: creative practice. */
-export const PRACTICE = ["3D animation", "Low-poly scenes", "Game development", "Digital art", "Video editing"];
-export const TOOLS = ["Blender", "Photoshop", "Lightroom", "Illustrator", "InDesign", "Premiere Pro", "Audition", "Canva"];
-const CREDIT = { when: "Oct 2026", role: "Video Editor", where: "Team ShadowAstra, NASA Space Apps Challenge", note: "Managed and edited video content for the team's project submission." };
+export const PRACTICE = ["3D animation", "Low-poly scenes", "Game development", "Digital art", "Circuit simulation"];
+export const TOOLS = ["Blender", "Photoshop", "Lightroom", "Illustrator", "InDesign", "Premiere Pro", "Audition", "Canva", "Wokwi", "Tinkercad"];
 
 /* Work: the projects as one list. Unknown fields are left out and render
  * nothing. Counters use WORK.length. Climate Controller, high level only: no patent, PCB schematic, PCB layout, firmware code or
@@ -306,7 +305,7 @@ export const WORK: WorkItem[] = [
   /* ShadowAstra Atlas. Sources: shadowastra-atlas.vercel.app (home, Team page, footer v1.0) and the team lead's public repo
    * README (stack, team, SI use: "the narration is the real voice of Mohammed Mahmud Parvez and the music is his own").
    * His part is film and motion; the app, data pipeline and models are the team's work: describe them as the product,
-   * never as his. The Lab's CREDIT (L.02) is this same work: its date was Oct 2023, corrected to Oct 2026 by the owner. */
+   * never as his. Its date was Oct 2023, corrected to Oct 2026 by the owner. */
   {
     n: "W.15", id: "shadow-astra-atlas", title: "ShadowAstra Atlas", kind: "Web app, NASA Space Apps 2026", year: "2026",
     status: "Released, v1.0", role: "Film & motion", credit: "Team ShadowAstra, led by Abdullah Rubab",
@@ -343,23 +342,6 @@ export const WORK: WorkItem[] = [
     ],
     stack: ["Flutter", "Dart", "Riverpod", "Drift", "SQLite3MultipleCiphers", "Android"], links: [], images: shots("medyx"),
   },
-];
-
-/* Lab, ordered by n: the live bench, the log, then real entries as they land (no placeholders are shown). This one array feeds the Lab rows
- * (Lab.tsx), the no-JS page and the 3D tray (world/lab.ts: one paper card per entry, the tray sizes itself to the count).
- * Fields: n = the L.xx number (keep them in order); id = unique slug; kind = the small caps label on the card ("live" for
- * the bench, "figure" for a visual piece, "log" for a note); title = the card heading (short, two lines at most);
- * line = one honest sentence under the row title; date = optional, shown under the number; load "bench" renders the
- * live bench; dummy: true marks a placeholder and shows the "Placeholder" chip on the row and the card.
- * To swap one in: replace its title and line with the real work and delete `dummy: true`. To add or drop an entry, edit
- * the array; nothing else changes. */
-export type LabEntry = {
-  n: string; id: string; kind: "live" | "figure" | "log"; title: string; line?: string;
-  date?: string; load?: "bench" | "dither" | "plot"; ratio?: string; alt?: string; dummy?: true;
-};
-export const LAB: LabEntry[] = [
-  { n: "L.01", id: "bench", kind: "live", title: UI.bench.heading, line: UI.bench.side, load: "bench" },
-  { n: "L.02", id: "space-apps", kind: "log", title: `${CREDIT.role}, ${CREDIT.where}`, line: CREDIT.note, date: CREDIT.when },
 ];
 
 /* About: six sheets, each one image, one heading, one caption, at most two lines in the hand.

@@ -1,7 +1,8 @@
 /* The no-JavaScript page, generated at build time from content.ts and site.ts.
  * Pure string functions: no React, no DOM, no clock, no randomness, so two builds give identical bytes.
  * Relative imports with extensions only: vite.config.ts imports this file before any alias exists. */
-import { HEAD, LAB, PRACTICE, SHEETS, TOOLS, WORK } from "../lib/content.ts";
+import { HEAD, PRACTICE, SHEETS, TOOLS, WORK } from "../lib/content.ts";
+import { LAB } from "../lib/lab.ts";
 import { LEGAL, LINKS, SITE, UI } from "../lib/site.ts";
 import { A, B, C, CIRCLE, H, LINE, R, W } from "./rasterFigure.ts";
 
@@ -65,7 +66,7 @@ function lab() {
   const rows = LAB.filter((x) => x.load !== "bench").map(
     (x) =>
       `<li class="lb__entry"${x.dummy ? " data-dummy" : ""}><p class="lb__date">${e(x.n)}${x.date ? ` ${e(x.date)}` : ""}</p>` +
-      `<h4>${e(x.title)}${x.dummy ? ` (${e(UI.dummy)})` : ""}</h4>${x.line ?? x.alt ? `<p>${e((x.line ?? x.alt)!)}</p>` : ""}</li>`,
+      `<h4>${x.href ? link(x.href, x.title, "noopener") : e(x.title)}${x.dummy ? ` (${e(UI.dummy)})` : ""}</h4>${x.line ?? x.alt ? `<p>${e((x.line ?? x.alt)!)}</p>` : ""}</li>`,
   ).join("");
   return (
     `<h2 id="lab">Lab</h2>${lede(HEAD.lab)}<dl><dt>${e(UI.lab.practice)}</dt><dd>${e(PRACTICE.join(", "))}</dd>` +
