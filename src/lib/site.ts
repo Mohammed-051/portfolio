@@ -7,7 +7,7 @@ export const SITE = {
   study: "B.Sc. CSE, final semester, Daffodil International University",
   lab: "President, AR/VR & Game Development Lab",
   support: "I build graphics software, embedded hardware and AR applications.",
-  email: "mohammedmahmudparvez@gmail.com",
+  email: "hello@mohammedparvez.work",
 };
 
 export const LINKS = [
