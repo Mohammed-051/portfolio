@@ -35,15 +35,12 @@ const media = (s: string) => {
 };
 // Links and keys sit in the bar from 1024 px, in the menu below it: one instance, never both.
 const useWide = media("(min-width: 1024px)");
-// The Motion key shows only while the OS asks for reduced motion.
-const useReduce = media("(prefers-reduced-motion: reduce)");
 
 const [A = "", B = ""] = SITE.brand.split(" & ");
 
 function Header() {
   const current = useRRStore((s) => s.currentSection);
   const wide = useWide();
-  const reduce = useReduce();
   const head = useRef<HTMLElement>(null);
   const menu = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
@@ -86,7 +83,7 @@ function Header() {
   const keys = (
     <div className="nv__ctl">
       <SoundToggle />
-      {reduce && <MotionToggle />}
+      <MotionToggle />
     </div>
   );
 
@@ -191,11 +188,11 @@ function SoundToggle() {
   );
 }
 
-/** MOTION key (OS reduced motion only): stores rr-motion, then reloads so the prepaint picks the tier; rr-y keeps the scroll place. */
+/** MOTION key: full motion by default, whatever the OS asks (the owner, 2026-12-13); Off stores rr-motion=off, then reloads so the prepaint picks the tier; rr-y keeps the scroll place. */
 function MotionToggle() {
-  const on = !document.documentElement.classList.contains("calm"); // under OS reduce, calm is absent only when opted in
+  const on = !document.documentElement.classList.contains("calm");
   const flip = () => {
-    try { if (on) localStorage.removeItem("rr-motion"); else localStorage.setItem("rr-motion", "on"); location.reload(); } catch { /* storage blocked: nothing to reload into */ }
+    try { if (on) localStorage.setItem("rr-motion", "off"); else localStorage.removeItem("rr-motion"); location.reload(); } catch { /* storage blocked: nothing to reload into */ }
   };
   return (
     <button type="button" className="nv__k" aria-pressed={on} data-sfx="key" onClick={flip}>

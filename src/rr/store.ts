@@ -99,14 +99,6 @@ applyMode(state.mode);
 // With no stored mode, the mode follows the system color scheme live, without persisting.
 dark.addEventListener("change", (e) => { if (!storedMode()) write({ mode: e.matches ? "raster" : "render" }); });
 pinMq.addEventListener("change", () => write({ layout: layoutNow() }));
-// Tiers: OS reduce-on applies live; reduce-off waits for the next load.
-matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", (e) => {
-  // An opted-in visitor (nav Motion key, same key the prepaint reads) stays on full motion.
-  if (!e.matches || storedMode("rr-motion") === "on") return;
-  html.classList.remove("enhanced", "pre");
-  html.classList.add("calm");
-  write({ motion: "reduced", layout: "stack" });
-});
 
 const subscribeAny = (cb: () => void) => { any.add(cb); return () => { any.delete(cb); }; };
 /** Selector must return a primitive or a stable reference (useSyncExternalStore compares with Object.is). */

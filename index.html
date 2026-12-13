@@ -13,7 +13,7 @@ try{m=localStorage["rr-mode"];o=localStorage["rr-motion"];s=sessionStorage.getIt
 var sys=matchMedia("(prefers-color-scheme:dark)").matches?"raster":"render",k=m=="render"||m=="raster";
 d.dataset.mode=k?m:sys;c.add("js");
 var p=location.pathname.replace(/\/+$/,"")=="/index";
-if(matchMedia("(prefers-reduced-motion:reduce)").matches&&o!="on")c.add("calm");else if(!p)c.add("enhanced");
+if(o=="off")c.add("calm");else if(!p)c.add("enhanced");
 if(!p&&(!s||/[?&]intro=1/.test(location.search))){c.add("rr-intro");history.scrollRestoration="manual";history.replaceState(null,"",location.pathname+location.search);scrollTo(0,0)}else if(!p){c.add("veil");var l=document.createElement("link"),r=d.dataset.mode=="raster";l.rel="preload";l.as="image";l.fetchPriority="high";l.href="/portrait/portrait-"+(r?"px-raster.png":"ink.webp");r||(l.crossOrigin="");document.head.append(l)}
 setTimeout(()=>c.contains("booted")||c.add("rr-boot-timeout"),2600)}();</script>
     <meta name="description" content="Raster &amp; Render: the portfolio of Mohammed Parvez, a creator and developer in Dhaka, Bangladesh. B.Sc. CSE, final semester, Daffodil International University. President, AR/VR &amp; Game Development Lab." />

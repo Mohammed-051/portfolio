@@ -241,10 +241,10 @@ export function scribble(g: CanvasRenderingContext2D, kind: "star" | "spiral" | 
   g.restore();
 }
 let probe: SVGPathElement | undefined;
-/** SVG path d (a bw x bh box) drawn by hand with this pen: `width` canvas px wide, centred on x, y, turned `turn` radians,
- *  strokes about lwPx canvas px. The path is walked into pen runs (a jump means a new run), thinned to a point about every
- *  14 design px and each run drawn as a jittered spline, so straight edges bow, corners soften and boxes never quite close. */
-export function sketch(g: CanvasRenderingContext2D, d: string, bw: number, bh: number, x: number, y: number, width: number, turn: number, raster: boolean, ink: string, lwPx: number, seed: number) {
+/** The path's pen runs in box units, centred, walked once per d: getPointAtLength costs O(path) a call, and every sheet
+ *  face is drawn per mode and redrawn, so the walk was most of the main-thread time while the hero played. */
+const walked = new Map<string, Pt[][]>();
+function probeEl(): SVGPathElement {
   if (!probe) {
     const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     for (const [a, v] of [["width", "0"], ["height", "0"], ["aria-hidden", "true"], ["focusable", "false"]]) s.setAttribute(a!, v!); // attributes, not a style: the CSP blocks inline styles
@@ -252,18 +252,48 @@ export function sketch(g: CanvasRenderingContext2D, d: string, bw: number, bh: n
     probe = document.createElementNS("http://www.w3.org/2000/svg", "path");
     s.append(probe); document.body.append(s);
   }
-  probe.setAttribute("d", d);
-  const k = lwPx / 3.3, u = width / bw / k, fine = bw / 120, len = probe.getTotalLength(); // k: canvas px per design px; u: design px per box unit
+  return probe;
+}
+/** Walks [d, bw, bh] paths ahead of drawing, one path per idle slice, then calls done (the caller redraws): the walk never
+ *  lands on a frame the hero is animating. */
+export function warm(list: [string, number, number][], done: () => void) {
+  const todo = list.filter(([d]) => !walked.has(d));
+  const later = (f: () => void) => ("requestIdleCallback" in window ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 50));
+  const step = () => { const t = todo.shift(); if (!t) { done(); return; } walk(probeEl(), ...t); later(step); };
+  later(step);
+}
+function walk(probe: SVGPathElement, d: string, bw: number, bh: number): Pt[][] {
+  const hit = walked.get(d);
+  if (hit) return hit;
+  // Walked one subpath at a time, since getPointAtLength re-measures its whole path on every call. A relative move
+  // (m dx dy) is made absolute from where the previous subpath ended; its extra pairs stay relative line-tos.
+  const fine = bw / 120, N = /^m\s*(-?(?:\d*\.\d+|\d+\.?)(?:e[-+]?\d+)?)\s*,?\s*(-?(?:\d*\.\d+|\d+\.?)(?:e[-+]?\d+)?)\s*,?/i;
+  const runs: Pt[][] = []; let run: Pt[] = [], last: Pt | undefined, end = { x: 0, y: 0 };
+  (d.match(/[Mm][^Mm]*/g) ?? []).forEach((part, i) => {
+    const m = part[0] === "m" && i > 0 ? N.exec(part) : null;
+    if (m) { const rest = part.slice(m[0].length).trim(); part = `M${end.x + +m[1]!} ${end.y + +m[2]!}${rest && !/^[a-z]/i.test(rest) ? "l" : ""}${rest}`; }
+    probe.setAttribute("d", part);
+    const len = probe.getTotalLength();
+    for (let l = 0; l <= len + fine / 2; l += fine) {
+      const q = probe.getPointAtLength(Math.min(l, len)), pt: Pt = [q.x - bw / 2, q.y - bh / 2];
+      if (last && Math.hypot(pt[0] - last[0], pt[1] - last[1]) > fine * 3) { runs.push(run); run = []; }
+      run.push(pt); last = pt;
+    }
+    const q = probe.getPointAtLength(len); end = { x: q.x, y: q.y };
+  });
+  runs.push(run);
+  walked.set(d, runs);
+  return runs;
+}
+/** SVG path d (a bw x bh box) drawn by hand with this pen: `width` canvas px wide, centred on x, y, turned `turn` radians,
+ *  strokes about lwPx canvas px. The path is walked into pen runs (a jump means a new run), thinned to a point about every
+ *  14 design px and each run drawn as a jittered spline, so straight edges bow, corners soften and boxes never quite close. */
+export function sketch(g: CanvasRenderingContext2D, d: string, bw: number, bh: number, x: number, y: number, width: number, turn: number, raster: boolean, ink: string, lwPx: number, seed: number) {
+  const k = lwPx / 3.3, u = width / bw / k; // k: canvas px per design px; u: design px per box unit
   const base = raster ? (lwPx * RS) / (1.7 * k) : 1;
   let s = seed >>> 0;
   const rnd = () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
-  const runs: Pt[][] = []; let run: Pt[] = [], last: Pt | undefined;
-  for (let l = 0; l <= len + fine / 2; l += fine) {
-    const q = probe.getPointAtLength(Math.min(l, len)), pt: Pt = [(q.x - bw / 2) * u, (q.y - bh / 2) * u];
-    if (last && Math.hypot(pt[0] - last[0], pt[1] - last[1]) > fine * u * 3) { runs.push(run); run = []; }
-    run.push(pt); last = pt;
-  }
-  runs.push(run);
+  const runs = walk(probeEl(), d, bw, bh).map((r) => r.map(([a, b]) => [a * u, b * u] as Pt));
   g.save(); g.translate(x, y); g.rotate(turn); g.scale(k, k);
   runs.forEach((r, n) => {
     // Pen pressure differs stroke to stroke (0.7 to 1.3), so outlines and details never share one weight.

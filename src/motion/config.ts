@@ -18,7 +18,7 @@ export const cue = { ground: 0, wordmark: 0.2, render: 0.5, thread: 0.7, meta: 1
 /** main.tsx sets this class only when motion is allowed. Without it, everything renders in its final state. */
 export const isEnhanced = () => document.documentElement.classList.contains("enhanced");
 
-/** True when the page must not animate: reduced motion (OS, or the site's motion toggle, which can also override the OS to Full), or the plain /index route.
+/** True when the page must not animate: the visitor turned Motion off in the nav, or the plain /index route.
  *  The motion hook stays subscribed so an OS change re-renders; the prepaint script and store.reduceMotion() decide `enhanced`. */
 export function useReducedMotion() {
   useMotionReducedMotion();

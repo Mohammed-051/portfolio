@@ -6,7 +6,7 @@ import { SECTIONS, SITE } from "../lib/site";
 import type { Mode } from "../rr/store.ts";
 import type { Ctx, Frame, Rest, Station } from "./core.ts";
 import { withDesk, type Place } from "./desk.ts";
-import { scribble, sketch } from "./doodles.ts";
+import { scribble, sketch, warm } from "./doodles.ts";
 import { drawCard } from "./faces.ts";
 import { glb, planar } from "./glb.ts";
 import { kit } from "./kit.ts";
@@ -140,6 +140,7 @@ const JOT: [string, number, number, number, number, boolean?][][] = [
   [["SMART-LIFE", 0.08, 0.13, 0.1, -1.5, true], ["marker-based AR", 0.08, 0.22, 0.072, -1], ["Unity tablet app", 0.08, 0.29, 0.072, 0], ["supervisor dashboard", 0.36, 0.8, 0.065, -1], ["Firebase + voice, v1", 0.36, 0.88, 0.065, 0.5]],
 ];
 
+let walked = false; // the doodle paths are walked (warm), so the sheets draw them
 function drawSheet(i: number) {
   return (m: Mode, w: number): HTMLCanvasElement => {
     const c = document.createElement("canvas"), raster = m === "raster";
@@ -158,11 +159,12 @@ function drawSheet(i: number) {
       g.moveTo(x, y + sy * k); g.lineTo(x, y); g.lineTo(x + sx * k, y);
     }
     g.stroke();
-    // Everything drawn on the sheet goes through the gel pen (doodles.ts sketch): wobbly, never ruled.
-    sketch(g, ART[i]!, 160, 100, w * cx, h * cy, w * dw, turn * DEG, raster, INK[m], raster ? 4.6 : w * 0.0062, 7 + i * 131);
+    // Everything drawn on the sheet goes through the gel pen (doodles.ts sketch): wobbly, never ruled. The pen drawings
+    // wait for warm() (createAboutStation), which walks their paths in idle time and redraws.
+    if (walked) sketch(g, ART[i]!, 160, 100, w * cx, h * cy, w * dw, turn * DEG, raster, INK[m], raster ? 4.6 : w * 0.0062, 7 + i * 131);
     const tiny = DOODLE[i];
     if (tiny) scribble(g, tiny[0], w * tiny[1], w * tiny[2], w * 0.00125, raster, INK[m]);
-    MARKS[i]!.forEach(([k, x, y, z, t], n) => sketch(g, PEN[k]!, 40, 40, w * x, h * y, w * z, t * DEG, raster, INK[m], raster ? 4.4 : w * 0.0066, 101 + i * 37 + n * 13));
+    if (walked) MARKS[i]!.forEach(([k, x, y, z, t], n) => sketch(g, PEN[k]!, 40, 40, w * x, h * y, w * z, t * DEG, raster, INK[m], raster ? 4.4 : w * 0.0066, 101 + i * 37 + n * 13));
     inkSheet(c, m, i);
     return c;
   };
@@ -238,6 +240,10 @@ export function createAboutStation(ctx: Ctx, section: HTMLElement): Station {
     delete f.render.userData["printed"];
     delete f.raster.userData["printed"];
     return f;
+  });
+  if (!walked) warm([...ART.map((d) => [d, 160, 100] as [string, number, number]), ...Object.values(PEN).map((d) => [d, 40, 40] as [string, number, number])], () => {
+    walked = true;
+    if (!gone) { faces.forEach((f) => f.redraw()); ctx.request(); }
   });
   const sheets = SHEETS.map(([x, y, r], i) => {
     const s = new Mesh(i === SHEETS.length - 1 ? sheetG : curledG);
