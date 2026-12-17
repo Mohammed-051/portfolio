@@ -43,3 +43,6 @@ AGENTS.md
 /archive/
 /research/
 /docs/
+
+# graphify local working folder (not committed)
+graphify-out/
