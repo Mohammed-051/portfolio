@@ -16,10 +16,11 @@ export const LINKS = [
   { label: "ArtStation", href: "https://mahmud_parvez.artstation.com" },
 ];
 
-/** Static pages in public/, linked from the footer and the no-JS page. */
+/** Static pages and files in public/, linked from the footer and the no-JS page. */
 export const LEGAL = [
   { label: "Privacy", href: "/privacy/" },
   { label: "Terms", href: "/terms/" },
+  { label: "CV", href: "/Mohammed_Mahmud_Parvez_CV.pdf" }, // the public copy: no phone number
 ];
 
 export const SECTIONS = [
