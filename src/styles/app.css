@@ -116,9 +116,13 @@
     --fs-1: clamp(0.8125rem, 0.7rem + 0.3vw, 1rem);
     --fs-3: clamp(1.375rem, 1rem + 1.4vw, 2.375rem);
     --pt: calc(var(--nav-h) + 8px);
-    --ph: min(100svh - var(--pt), 100vw * 1719 / 1538, (125vw - 2.5 * var(--g) - 580px) * 1719 / 1538); /* contain, by hand; the third keeps the role column 208px wide */
-    --pw: calc(var(--ph) * 1538 / 1719);
     --nt: 0.72;
+    --nb: 88px;
+    /* Contain, by hand; the third keeps the role column 208px wide. The fourth: on short, wide screens (laptops) the
+       portrait gives up to a fifth of its height so the name still spans the width, as it does on a tall monitor. */
+    --ph: min(100svh - var(--pt), 100vw * 1719 / 1538, (125vw - 2.5 * var(--g) - 580px) * 1719 / 1538,
+      max((100svh - var(--pt) - var(--nb) - (100vw - 2 * var(--g)) / var(--name-em) * var(--name-ib)) / var(--nt), (100svh - var(--pt)) * 0.8));
+    --pw: calc(var(--ph) * 1538 / 1719);
     /* Name fitted to the measure (100cqi = hero content width / the face's one-line width in em), capped so its ink
        ends --nb above the fold: the name owns the band from the chest to the hint, not a fixed rem. Ink metrics per
        face, measured on the rendered glyphs: --name-ov = ascender rise above the 0.9 line box (negative = below),
@@ -126,7 +130,6 @@
     --name-em: 8.46; /* "Mohammed Parvez", measured 8.43 */
     --name-ov: 0.1;
     --name-ib: 0.67;
-    --nb: 88px;
     --name: clamp(3rem, min(100cqi / var(--name-em), (100svh - var(--pt) - var(--ph) * var(--nt) - var(--nb)) / var(--name-ib)), 30rem);
     container-type: inline-size; /* no fixed descendants: hero.ts, field.ts, signature.ts */
     position: relative;
@@ -187,9 +190,9 @@
   }
   .por-ok .hero__portrait-box > * { visibility: hidden; } /* GL draws it */
 
-  /* The measure: as wide as the name. Role row and signature follow it, so they follow the active display face. */
-  .hero__measure { width: fit-content; max-width: 100%; margin-inline: auto; }
-  @media (max-width: 760px), (max-aspect-ratio: 5/6) { .hero__measure { width: auto; } }
+  /* The measure spans the content box; the wordmark centres itself in it, so when the name is narrower than the
+     window the role column still starts on the page gutter, in line with the place rows and the hint, not on the portrait. */
+  .hero__measure { max-width: 100%; }
 
   /* No outline, no shadow: legibility comes from the portrait fading out behind the name. */
   .wordmark {
@@ -216,8 +219,8 @@
   .wordmark:focus-visible { outline: 2px solid var(--signal); outline-offset: 12px; }
   :root[data-mode="raster"] .wordmark:focus-visible { outline-style: dotted; } /* as the nav keys */
 
-  /* Role: a left column standing on the name's ascenders, flush with its first letter (desktop); in flow under it on
-     phones. The offset is measured from the ink, not the line box, so it scales with the name. */
+  /* Role: a left column standing on the name's ascenders, on the page gutter (desktop); in flow under it on
+     phones and short landscape screens. The offset is measured from the ink, not the line box, so it scales with the name. */
   .hero__role { position: absolute; left: 0; bottom: calc(100% + var(--name) * var(--name-ov) + clamp(18px, 2.6svh, 36px)); width: min(26rem, 30vw, 50vw - var(--pw) * 0.4 - var(--g) - 24px); } /* clear of the left shoulder (0.36 of the frame from the axis) */
   .hero__lead > p { font-size: max(1.375rem, var(--fs-3) * .75); /* a full sentence: three quarters of the heading step, never under phone size */ line-height: 1.2; font-weight: 500; letter-spacing: -0.01em; text-wrap: balance; }
   .hero__facts { display: grid; gap: 0; margin-top: 12px; font-size: var(--fs-1); line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
@@ -228,6 +231,13 @@
   @media (max-width: 760px), (max-aspect-ratio: 5/6) {
     .hero__role { position: relative; bottom: auto; width: auto; margin-top: calc(22px - var(--name) * (0.9 - var(--name-ib))); } /* 22px from the ink */
     .hero__facts { font-size: 0.8125rem; line-height: 1.4; }
+    .hero > .hero__hint { position: relative; left: auto; bottom: auto; margin-top: 18px; }
+  }
+  /* Short landscape (phones on their side, small laptop windows): no room for the column above the name without
+     running into the place rows, so it flows under the name as on phones and the name sits just above the fold. */
+  @media (max-height: 580px) and (min-aspect-ratio: 5/6) and (min-width: 761px) {
+    .hero { --nb: 64px; } /* the name ink clears the mode switch, bottom right */
+    .hero__role { position: relative; bottom: auto; width: min(36rem, 100%); margin-top: calc(22px - var(--name) * (0.9 - var(--name-ib))); }
     .hero > .hero__hint { position: relative; left: auto; bottom: auto; margin-top: 18px; }
   }
 
