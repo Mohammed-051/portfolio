@@ -39,7 +39,7 @@ const NOTES: { t: string; x: number; row: number; z: number; turn: number; u?: b
   { t: "AR/VR & Game", x: 0.13, row: 14, z: S, turn: -0.5 },
   { t: "Development Lab", x: 0.13, row: 15, z: S, turn: -0.5 },
   { t: "President", x: 0.13, row: 16, z: S, turn: 0 },
-  { t: "since Sep 2023", x: 0.13, row: 17, z: S, turn: 0 },
+  { t: "since Jan 2026", x: 0.13, row: 17, z: S, turn: 0 },
   { t: "Champion Team,", x: 0.62, row: 3, z: B, turn: 1 },
   { t: "IC-04, UIHP", x: 0.62, row: 5, z: B, turn: 1 },
   { t: "ICPC, CTF, UTA", x: 0.62, row: 7, z: S, turn: 0 },

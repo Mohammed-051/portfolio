@@ -349,7 +349,7 @@ export const WORK: WorkItem[] = [
 export type Sheet = { h: string; cap: string; hand: string[]; img: "portrait" | "headset" | "planet" | "medal" | "grid" | "tablet" };
 export const SHEETS: Sheet[] = [
   { h: "Mohammed Parvez", cap: "Creator & Developer. Final-semester Computer Science and Engineering student at Daffodil International University.", hand: ["Dhaka, Bangladesh"], img: "portrait" },
-  { h: "AR/VR & Game Development Lab", cap: "President. I run the lab's projects, people and equipment.", hand: ["since Sep 2023"], img: "headset" },
+  { h: "AR/VR & Game Development Lab", cap: "President. I run the lab's projects, people and equipment.", hand: ["since Jan 2026"], img: "headset" },
   // Global Nominee: the owner, 2026-12-12. The work is ShadowAstra Atlas (W.15); his part is film and motion.
   { h: "NASA Space Apps Global Nominee", cap: "Team ShadowAstra, 2026 NASA Space Apps Challenge. I edited and narrated the films for ShadowAstra Atlas.", hand: ["Oct 2026"], img: "planet" },
   { h: "Champion Team, IC-04", cap: "University Innovation Hub Program.", hand: ["UIHP"], img: "medal" },
